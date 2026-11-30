@@ -51,7 +51,7 @@ The DLL cross-build, same-moveset switch fixture, and ZIP checks passed. The 1.3
 
 ![Friends May Cry](docs/img/friends-may-cry.webp)
 
-Friends May Cry is the separate project for the broader playable roster and Arena. Its Arena Pack includes the assets for Friends Are Everything, Network Versus, and Combo Dummy and requires a matching Friends May Cry native runtime. [Friends May Cry on GitHub](https://github.com/dexedrne/friends-may-cry) · [Arena Pack on vyvanse.beer](https://vyvanse.beer/kh-mods/#friends-may-cry)
+Friends May Cry is the separate project for the broader playable roster and Arena. Its OpenKH preview includes Friends Are Everything and offline Arena Practice. The native build carries the newer Arena modes. [Friends May Cry on GitHub](https://github.com/dexedrne/friends-may-cry) · [Downloads on vyvanse.beer](https://vyvanse.beer/kh-mods/#friends-may-cry)
 
 ## known issues
 
