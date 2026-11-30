@@ -1,10 +1,20 @@
 # Roxas May Cry
 
-Play Kingdom Hearts II Final Mix through the late game, The World That Never Was, the ending and the postgame as Roxas, Xion or Axel. Steam PC, free.
+Roxas May Cry includes **Roxas, Xion, and Axel** in the same Steam PC release. Play Kingdom Hearts II Final Mix through the late game, The World That Never Was, the ending, and the postgame. The mod is free.
 
 ![Roxas May Cry](docs/img/roxas-may-cry.webp)
 
 **[Download Roxas May Cry 1.2.9](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)** (856 MB)
+
+## playable characters
+
+| Fighter | Title screen | Available looks |
+| --- | --- | --- |
+| Roxas | Roxas May Cry | Roxas |
+| Xion | Xion Knows Best | HD Xion and hooded Xion |
+| Axel | Axel Won't Cry | Axel |
+
+Switch fighters at save points or in the cheats menu. Open the title-screen selector with **R3** or **F7**. Story cutscenes keep Roxas.
 
 ## install
 
@@ -26,15 +36,11 @@ You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 
 There's also a builder in this repo (`tools/build-rmc.py`) if you want to make it from your own game and your own copy of the original PC mod. The repo holds patches and code, no game files.
 
-## coming next
-
-not out yet.
+## Friends May Cry
 
 ![Friends May Cry](docs/img/friends-may-cry.webp)
 
-- Friends May Cry: play Roxas, Xion and Axel together, switch any time, each with their own moves. arena fights and co-op.
-- Roxas May Cry: just Roxas, close to the original, with Xion as your rescuer and holo-mission partner.
-- new keyblades, a guide in the menu and a restyled cheats menu.
+Friends May Cry is a separate project for the native KH2 runtime. It includes the Friends Are Everything campaign work and Arena modes such as Network Versus and Combo Dummy. The first download is a source preview for contributors. [Friends May Cry on GitHub](https://github.com/dexedrne/friends-may-cry) · [Project and source ZIP on vyvanse.beer](https://vyvanse.beer/kh-mods/#friends-may-cry)
 
 ## known issues
 
