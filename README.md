@@ -4,6 +4,8 @@ Roxas May Cry includes **Roxas, Xion, and Axel** in the same Steam PC release. P
 
 ![Roxas May Cry](docs/img/roxas-may-cry.webp)
 
+## download
+
 **[Download Roxas May Cry 1.2.9](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)** (856 MB)
 
 ## playable characters
@@ -14,7 +16,7 @@ Roxas May Cry includes **Roxas, Xion, and Axel** in the same Steam PC release. P
 | Xion | Xion Knows Best | HD Xion and hooded Xion |
 | Axel | Axel Won't Cry | Axel |
 
-Switch fighters at save points or in the cheats menu. Open the title-screen selector with **R3** or **F7**. Story cutscenes keep Roxas.
+Switch fighters at save points or in the cheats menu. Use **R3** or **F7** to cycle the title screens. Story cutscenes keep Roxas.
 
 ## install
 
