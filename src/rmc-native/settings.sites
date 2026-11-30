@@ -21,6 +21,9 @@ bef680
 2b35a0 hook
 b1d5d8
 b1d5ec
+b1d5e4 # title menu cursor (T_CURSOR)
+b1d5f0 # title menu row count (T_COUNT)
+5b8620 # title menu per-row highlight frames
 3ad9a0 hook
 105e10 hook
 431a70 hook

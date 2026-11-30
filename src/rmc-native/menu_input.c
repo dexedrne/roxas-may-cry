@@ -20,7 +20,8 @@ static XINPUT_GAMEPAD read_pad(void) {
                 return pad.Gamepad;
     return (XINPUT_GAMEPAD){0};
 }
-int menu_key(int title) { return GetAsyncKeyState(title ? VK_F2 : VK_SHIFT) < 0; }
+/* 0 Shift (save point menu), 1 F2 (settings on the title), 2 F7 (cycle the title screen, like R3) */
+int menu_key(int title) { return GetAsyncKeyState(title == 2 ? VK_F7 : title ? VK_F2 : VK_SHIFT) < 0; }
 
 unsigned menu_buttons(void) { return read_pad().wButtons; }
 void menu_pad_text(char *text, size_t cap, int row) {

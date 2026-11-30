@@ -171,9 +171,11 @@ static void shortcut_frame(void) {
     }
 }
 
+void tweaks_growth_frame(void);
 void tweaks_frame(void) {
     retry_frame();
     shortcut_frame();
+    tweaks_growth_frame();
 }
 void tweaks_optional_plan(void) {
     if (rmc_int("savepoint", "savepoint_qol"))

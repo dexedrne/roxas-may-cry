@@ -138,6 +138,15 @@ int rmc_config_load(FILE *file, char *error, size_t cap)
             if (i < 0) { reason = "unknown key"; goto fail; }
             if (seen[i]) continue;
             if (!parse(fields + i, trim(val), parsed[i])) {
+                /* The title screen has a defined default: a bad value (out of range, wrong spelling) reads as Roxas May Cry and the
+                 * rest of rmc.ini still applies, instead of failing the whole load and stopping the mod (the port normalises its
+                 * KHNMC_TITLE_SCREEN the same way). */
+                if (!strcmp(fields[i].key, "title_screen")) {
+                    fprintf(stderr, "RMC: rmc.ini line %zu: title_screen=%s is not 0..2: showing Roxas May Cry\n", number, trim(val));
+                    parsed[i][0] = fields[i].defaults[0];
+                    seen[i] = 1;
+                    continue;
+                }
                 reason = fields[i].key;
                 goto fail;
             }

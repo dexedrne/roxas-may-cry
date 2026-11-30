@@ -1,4 +1,7 @@
 #pragma once
+#ifndef RMC_TWO_LOOKS
+#define RMC_TWO_LOOKS 0
+#endif
 #include <stddef.h>
 #include <stdint.h>
 extern unsigned char *rmc_base;

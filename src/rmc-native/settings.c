@@ -24,6 +24,9 @@ void menu_encode(unsigned char *dst, const char *src) {
             case ':':
                 *dst++ = 0x52;
                 break;
+            case '\'':
+                *dst++ = 0x57;   /* as the port's encode_system_text: "Axel Won't Cry" */
+                break;
             case '(':
                 *dst++ = 0x5a;
                 break;
@@ -45,15 +48,15 @@ void menu_encode(unsigned char *dst, const char *src) {
     }
     *dst = 0;
 }
-enum page { STOCK, HOME, MORE, CHARACTER, CHEATS, DISPLAY, GAMEPLAY, CONTROLLER, ABOUT, MULTIPLIERS };
+enum page { STOCK, HOME, MORE, CHARACTER, CHEATS, DISPLAY, GAMEPLAY, CONTROLLER, ABOUT, MULTIPLIERS, ROXAS_COSTUME };
 enum { EXTRA_ID = 30100, HELP_ID };
 static enum page page;
 static int standalone, opening, from_title, stock_rows;
 static u64 active_list, saved[4];
 static unsigned char rows[4][70], help[128], extra[40];
 static const char *feedback;
-static const char *const characters[] = {"Roxas", "Xion", "Xion (hooded)"};
-static const char *const logos[] = {"Auto", "Cycle", "Mod", "Roxas", "Xion", "XKB"};
+static const char *const characters[] = {"Roxas", "Xion", "Xion (hooded)", "Axel"};
+static const char *const screens[] = {"Roxas May Cry", "Xion Always Cries", "Axel Won't Cry"};
 struct option {
     const char *label, *section, *key;
 };
@@ -64,8 +67,7 @@ static const struct option multipliers[] = {{"EXP", "cheats", "cheat_exp_mult"},
                                        {"Drop rate", "cheats", "cheat_drop_mult"}};
 static const struct option gameplay[] = {{"Tutorial HP", "gameplay", "tutorial_fight"},
                                          {"Names", "gameplay", "names_in_text"},
-                                         {"Save labels", "gameplay", "save_difficulty"},
-                                         {"Xion modes", "gameplay", "xion_modes"}};
+                                         {"Save labels", "gameplay", "save_difficulty"}};
 static Fn4 orig_message, orig_build, orig_input, orig_help, orig_open, orig_title, orig_tick, orig_tutorial;
 
 static u64 message(u64 id, u64 b, u64 c, u64 d) {
@@ -90,8 +92,10 @@ static void draw_page(void) {
     static const char *const fixed[][4] = {
         [HOME] = {"Character", "Cheats", "Controller", "More"},
         [MORE] = {"Display", "Gameplay", "About", "Back"},
+        [ROXAS_COSTUME] = {"Roxas (KH2)", "Roxas (HD)", "Back", ""},
         [CHARACTER] = {"Roxas", "Xion", "Xion (hooded)", "Settings"},
-        [DISPLAY] = {"Auto", "Cycle", "Pinned", "Back"},
+        [GAMEPLAY] = {"", "", "", "Back"},
+        [DISPLAY] = {"Roxas May Cry", "Xion Always Cries", "Axel Won't Cry", "Back"},
         [CONTROLLER] = {"", "", "", "Back"},
         [CHEATS] = {"", "", "", "Multipliers"},
         [MULTIPLIERS] = {"", "", "Back", ""},
@@ -99,7 +103,7 @@ static void draw_page(void) {
     char text[64];
     for (int i = 0; i < 4; i++) {
         const char *s = "";
-        if ((page == CHEATS && i < 3) || (page == MULTIPLIERS && i < 2) || page == GAMEPLAY) {
+        if ((page == CHEATS && i < 3) || (page == MULTIPLIERS && i < 2) || (page == GAMEPLAY && i < 3)) {
             const struct option *o = (page == CHEATS ? cheats : page == MULTIPLIERS ? multipliers : gameplay) + i;
             int value = rmc_int(o->section, o->key);
             if (page == MULTIPLIERS)
@@ -110,13 +114,29 @@ static void draw_page(void) {
             s = text;
         } else {
             s = page == HOME && from_title ? (i < 3 ? fixed[HOME][i+1] : "") : fixed[page][i];
-            if (page == CHARACTER && i < 3) {
-                snprintf(text, sizeof text, "%s%s", characters[i], look_current() == i ? " (current)" : "");
+            /* The fourth row is Axel while his pack is installed; without it the row is "Settings", as before. */
+            if (RMC_TWO_LOOKS && page == CHARACTER && i == 2) {
+                s = "Settings";
+            } else if (page == CHARACTER && (i < 3 || look_available(3))) {
+                /* Axel with the chakram set: the row also names his weapon; confirming it while he is current switches it. */
+                if (i == 3 && look_weapon_ready())
+                    snprintf(text, sizeof text, "Axel: %s%s", look_weapon() ? "Chakrams" : "Keyblade",
+                             look_current() == 3 ? " (current)" : "");
+                else {
+                    int current = look_current();
+                    snprintf(text, sizeof text, "%s%s", characters[i],
+                             (current == i || (i == 0 && current == 4)) ? " (current)" : "");
+                }
                 s = text;
+            } else if (page == ROXAS_COSTUME && i < 2) {
+                snprintf(text,sizeof text,"%s%s",fixed[page][i],look_current()==(i?4:0)?" (current)":"");
+                s=text;
+            } else if (RMC_TWO_LOOKS && page == DISPLAY && i == 1) {
+                s = "Back";
             } else if (page == DISPLAY && i < 3) {
-                int mode = rmc_int("display", "title_logo");
-                snprintf(text, sizeof text, "%s%s", i == 2 && mode >= 2 ? logos[mode] : s,
-                         (i < 2 ? mode == i : mode >= 2) ? " (current)" : "");
+                /* the three title screens; a screen whose pack is missing is not offered */
+                snprintf(text, sizeof text, "%s%s", screens[i], !title_screen_available(i) ? " -" :
+                         title_screen() == i ? " (current)" : "");
                 s = text;
             } else if (page == CONTROLLER && i < 3) {
                 menu_pad_text(text, sizeof text, i);
@@ -129,17 +149,22 @@ static void draw_page(void) {
 static const char *hint(void) {
     if (feedback)
         return feedback;
-    if (page == CHARACTER) {
+    if (page == CHARACTER || page == ROXAS_COSTUME) {
         const char *why = look_reason(!standalone);
+        if (page == ROXAS_COSTUME)
+            return why ? why : "Confirm to change Roxas costume";
+        if (!why && look_current() == 3 && look_weapon_ready() &&
+            (int)call4(0x2f7fb0, active_list, 0, 0, 0) == 3)
+            return "Confirm to switch weapon: Keyblade / Chakrams";
         return why ? why : "Confirm to change character";
     }
     if (page == DISPLAY)
-        return "Change logo for the next title load";
+        return "Title screen - R3 / F7 on the title cycles";
     if (page == CHEATS || page == MULTIPLIERS)
         return "Confirm to change - applies immediately";
     if (page == GAMEPLAY) {
         static const char *const hints[] = {"Next tutorial fight", "Applies to player names",
-                                            "Next save list", "Next New Game"};
+                                            "Next save list", "Back"};
         unsigned row = (unsigned)call4(0x2f7fb0, active_list, 0, 0, 0);
         return row < 4 ? hints[row] : "Gameplay";
     }
@@ -153,7 +178,10 @@ static void show_help(void) {
 }
 static void enter(enum page next, int cursor) {
     page = next;
-    wr16(active_list + 4, (next == MULTIPLIERS || (next == HOME && from_title)) ? 3 : 4);
+    int count = (next == MULTIPLIERS || (next == HOME && from_title)) ? 3 : 4;
+    if (RMC_TWO_LOOKS && next == CHARACTER) count = 3;
+    if (RMC_TWO_LOOKS && next == DISPLAY) count = 2;
+    wr16(active_list + 4, count);
     if (next == STOCK)
         for (int i = 0; i < 4; i++)
             wr64(widget(active_list, i) + 0x1f8, saved[i]);
@@ -227,7 +255,7 @@ static int select_row(int row) {
     } else if (row < 0) {
         if (page == HOME && standalone)
             return row;
-        enum page parent = page == MULTIPLIERS ? CHEATS : page == HOME || (page == CHARACTER && !standalone)     ? STOCK
+        enum page parent = page == ROXAS_COSTUME ? CHARACTER : page == MULTIPLIERS ? CHEATS : page == HOME || (page == CHARACTER && !standalone)     ? STOCK
                            : page == DISPLAY || page == GAMEPLAY || page == ABOUT ? MORE
                                                                                   : HOME;
         enter(parent, 0);
@@ -237,21 +265,30 @@ static int select_row(int row) {
         if (page == HOME && from_title && ++row > 3) return -1;
         enter(links[page == MORE][row], 0);
     } else if (page == CHARACTER) {
-        if (row == 3)
+        if (RMC_TWO_LOOKS && row>=2) enter(HOME, 0);
+        else if (row==0 && look_available(4)) enter(ROXAS_COSTUME,look_current()==4);
+        else if (row == 3 && !look_available(3))
             enter(HOME, 0);
+        else if (row == 3 && look_current() == 3 && look_weapon_ready())
+            feedback = look_weapon_set(!look_weapon(), !standalone);
         else
             feedback = look_request(row, !standalone);
+    } else if (page == ROXAS_COSTUME) {
+        if(row<2) feedback=look_request(row?4:0,!standalone);
+        else enter(CHARACTER,0);
     } else if (page == CHEATS && row == 3) {
         enter(MULTIPLIERS, 0);
     } else if (page == MULTIPLIERS && row >= 2) {
         enter(CHEATS, 3);
-    } else if (page == CHEATS || page == GAMEPLAY || page == MULTIPLIERS) {
+    } else if (page == CHEATS || (page == GAMEPLAY && row < 3) || page == MULTIPLIERS) {
         if (!change_value((page == CHEATS ? cheats : page == MULTIPLIERS ? multipliers : gameplay) + row))
             feedback = "Could not save rmc.ini";
+    } else if (RMC_TWO_LOOKS && page == DISPLAY && row == 1) {
+        enter(MORE, 0);
     } else if (page == DISPLAY && row < 3) {
-        int mode = rmc_int("display", "title_logo");
-        int next = row < 2 ? row : (mode < 2 || mode == 5 ? 2 : mode + 1);
-        if (!settings_store("display", "title_logo", next))
+        if (!title_screen_available(row))
+            feedback = "Missing character pack";
+        else if (!settings_store("display", "title_screen", row))
             feedback = "Could not save rmc.ini";
     } else if (row == 3)
         enter(page == CONTROLLER ? HOME : MORE, 0);
@@ -319,21 +356,34 @@ static u64 open_menu(u64 id, u64 mode, u64 c, u64 d) {
     return orig_open(id, mode, c, d);
 }
 static u64 title(u64 a, u64 b, u64 c, u64 d) {
-    static int held, art_held;
+    static int held, held_a, art_held;
     unsigned buttons=menu_buttons();
-    int art=buttons==0x100;
+    /* R3 alone (XInput right thumb, 0x0080) or F7 on the title's list cycles the title screen; the screens layout
+     * shows it at once (logo.c draw_layout), the per-screen aliases at the next title load */
+    int art=buttons==0x80 || menu_key(2);
     if (art && !art_held && !rd8(data_at(0x9006b0)) && !rd32(data_at(0xb1d5ec)) &&
-        rd64(data_at(0xb1d5d8))) {
-        int style=rmc_int("display","title_style");
-        int xion=style ? style==2 : look_current()!=0;
-        if (!settings_store("display","title_style",xion ? 1 : 2))
-            rmc_fail("Could not save title artwork selection");
-    }
+        rd64(data_at(0xb1d5d8)))
+        title_screen_cycle();
     art_held=art;
     int key = (buttons & 0x200) || menu_key(1);
     int press = key && !held;
     held = key;
-    if (press && !rd8(data_at(0x9006b0)) && !rd32(data_at(0xb1d5ec)) && rd64(data_at(0xb1d5d8))) {
+    int menu_up = !rd8(data_at(0x9006b0)) && !rd32(data_at(0xb1d5ec)) && rd64(data_at(0xb1d5d8));
+    /* NEW GAME / LOAD / BACK / CHEATS.  The native menu has no artwork for a fourth row, so raise its row
+     * count to 4 (the game's own up/down then wraps 0..3), keep the last row's highlight frame for the new cursor position, and
+     * answer a confirm (A) on row 3 by opening this menu exactly as F2 / RB do. */
+    int cheats = 0;
+    if (menu_up) {
+        uintptr_t cursor_p = data_at(0xb1d5e4), count_p = data_at(0xb1d5f0), rows = data_at(0x5b8620);
+        if (rd32(count_p) == 3) {
+            wr32(count_p, 4);
+            wr8(rows + 3, 0x12);   /* theatre-variant row index -> THEATER's frame */
+            wr8(rows + 7, 0x04);   /* no-theatre row index -> BACK's frame */
+        }
+        cheats = rd32(cursor_p) == 3 && (buttons & 0x1000) && !held_a;
+    }
+    held_a = (buttons & 0x1000) != 0;
+    if ((press && menu_up) || cheats) {
         opening = 2;
         call4(0x2e4950, 1, 0, 0, 0);
         return 0;

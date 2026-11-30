@@ -4,6 +4,16 @@
 
 static unsigned resets;
 void look_reset(void) { ++resets; }
+static int axel_pack, enable_axel = 1;
+static int screen;
+int title_screen(void){return screen;}
+int look_available(int target) { return target == 3 ? axel_pack : 1; }
+static unsigned sounds;
+static u64 menu_sound(u64 a, u64 b, u64 c, u64 d) {
+    assert(a == 1 && b == 1 && !c && !d);
+    ++sounds;
+    return 0;
+}
 unsigned char *rmc_base;
 static int hooks, writes, enable_rows = 1, enable_modes = 1;
 static u8 slots[4][0x10fc0], rows[4 * 40], list[32], fields[4 * 80], original_msg;
@@ -91,6 +101,8 @@ static void construct(u64 a, u64 entry, int mode, u64 parent, u64 position, floa
 unsigned char *rmc_site(unsigned id) {
     if (id == 0x3ad9a0)
         return (void *)native_message;
+    if (id == 0x2eb740)
+        return (void *)menu_sound;
     if (!simulate_field || id >= 0x500000)
         return rmc_base + id;
     switch (id) {
@@ -152,7 +164,7 @@ void rmc_hook(unsigned id, void *fn, void **prev) {
 }
 int rmc_int(const char *section, const char *key) {
     assert(!strcmp(section, "gameplay"));
-    return !strcmp(key, "xion_modes") ? enable_modes : enable_rows;
+    return !strcmp(key, "xion_modes") ? enable_modes : !strcmp(key, "axel_mode") ? enable_axel : enable_rows;
 }
 static u64 boot(void) {
     wr32(data_at(0xb1d810), 1);
@@ -190,41 +202,52 @@ static void menu_and_saves(void) {
     wr64(data_at(0xbef650), (u64)list);
     wr64(data_at(0xbef678), (u64)fields);
     assert(menu_init() == 7 && rd32(cursor) == 0 && menu_build() == 7 && rd32(cursor) == 0);
-    for (unsigned row = 0; row < 4; ++row) {
-        unsigned level = 2 + (row & 1);
-        wr32(cursor, row);
-        wr32(live + PORTRAIT, 0x107);
-        assert(choose() == 8 && resets==4+row && committed == level && rd32(cursor) == row);
-        assert(campaign_mode() == (row >= 2 ? (int)level : 0) && (rd32(live + PORTRAIT) & 511) == 0x107);
-        memcpy(slots[row], (void *)live, sizeof slots[row]);
-        /* Steam 2ed1bc writes the eye byte; 2ed1da replaces just bit 8. */
-        slots[row][PORTRAIT] = 4;
-        wr32((u64)slots[row] + PORTRAIT, rd32((u64)slots[row] + PORTRAIT) & ~256u);
-        memset((void *)live, 0, sizeof slots[row]);
-        assert(!campaign_mode());
-        memcpy((void *)live, slots[row], sizeof slots[row]);
-        assert(campaign_mode() == (row >= 2 ? (int)level : 0));
-        assert(read_row(row, (u64)slots[row], 16) == 123 && rows[40 * row + 0x25] == row + 3);
-        if (row >= 2)
-            assert(rows[40 * row + 0x23] == 6);
+    assert(rd16(data_at(0x5b8700))==2);
+    assert(campaign_message(30000)==menu_text[0] && campaign_message(30003)==menu_text[3]);
+    assert(!campaign_message(30004));
+    axel_pack=1;
+    for (screen=0;screen<3;screen++) for(unsigned row=0;row<2;row++){
+        wr32(cursor,row);
+        wr32(live+PORTRAIT,0x107);
+        assert(choose()==8 && committed==row+2 && rd32(cursor)==row);
+        assert(campaign_saved_look()==(screen==2?3:screen) && !campaign_mode() && !campaign_axel());
+        memcpy(slots[row],(void*)live,sizeof slots[row]);
+        assert(read_row(row,(u64)slots[row],16)==123 && rows[40*row+0x25]==row+3);
     }
-    wr64(data_at(0xbee360), (u64)slots[2]);
-    rows[1] = 1;
-    assert(write_row(-1) == 456 && rows[40 + 0x25] == 5);
-    wr32((u64)slots[2] + LEVEL, 3);
-    assert(!saved_mode((u64)slots[2]));
-    wr32((u64)slots[2] + LEVEL, 258);
-    remember(0, (u64)slots[2]);
-    assert(!rows[0x25] && rows[0x20] == 1);
-    assert(!campaign_message(92) && campaign_message(30003) == menu_text[2]);
-    expected_message = 0xc336;
-    assert(campaign_message(30004) == &original_msg);
-    enable_modes = 0;
-    assert(menu_build() == 7 && rd32(cursor) == 1 && campaign_mode() == 3);
-    expected_message = 0xc332;
-    assert(campaign_message(30001) == &original_msg);
-    wr32(cursor, 3);
-    assert(choose() == 8 && committed == 3 && !campaign_mode());
+    for(unsigned level=2;level<=3;level++){
+        wr32(live+LEVEL,level);
+        wr32(live+PORTRAIT,tag[level]|7);
+        assert(campaign_mode()==(int)level && campaign_saved_look()==-1);
+        campaign_store_look(4);
+        assert(campaign_saved_look()==4 && campaign_mode()==(int)level && (rd32(live+PORTRAIT)&511)==7);
+        memcpy(slots[2],(void*)live,sizeof slots[2]);
+        wr64(data_at(0xbee360),(u64)slots[2]);
+        rows[1]=1;
+        assert(write_row(-1)==456 && rows[40+0x25]==level+3);
+    }
+    wr32(live+LEVEL,2);
+    wr32(live+PORTRAIT,TAG_AXEL|7);
+    assert(campaign_axel() && campaign_saved_look()==-1);
+    campaign_store_look(4);
+    assert(campaign_axel() && campaign_saved_look()==4 && (rd32(live+PORTRAIT)&511)==7);
+    campaign_store_look(0);
+    assert(campaign_axel() && campaign_saved_look()==0);
+    /* Switching costumes and reloading the saved portrait word keeps all
+     * nine native bits and the selected difficulty on an ordinary slot. */
+    for (unsigned level=2;level<=3;level++) {
+        wr32(live+LEVEL,level);
+        wr32(live+PORTRAIT,0x1a7);
+        assert(campaign_saved_look()==-1);
+        for (int look=0;look<=4;look++) {
+            campaign_store_look(look);
+            u32 saved=rd32(live+PORTRAIT);
+            assert(saved==(0x4c4b01a7u | (unsigned)look<<9));
+            campaign_store_look(0);
+            wr32(live+PORTRAIT,saved);
+            assert(campaign_saved_look()==look && rd32(live+LEVEL)==level);
+            assert(!campaign_mode() && !campaign_axel());
+        }
+    }
     wr32((u64)rows + 8, 16);
     rows[0x25] = 6;
     wr16((u64)list + 4, 1);
@@ -365,15 +388,28 @@ static void check_castle(void) {
 int main(void) {
     rmc_base = calloc(1, 0x2af0000);
     assert(rmc_base);
+#if RMC_TWO_LOOKS
+    u64 save=VA(0x9a98b0);
+    wr32(save+LEVEL,2);
+    wr32(save+PORTRAIT,tag[2]);
+    assert(!campaign_mode() && campaign_saved_look()==1);
+    wr32(save+PORTRAIT,TAG_AXEL);
+    assert(!campaign_axel() && rd32(save+LEVEL)==2);
+    puts("Legacy mode tags leave the saved difficulty and use Roxas campaign combat");
+    free(rmc_base);
+    return 0;
+#endif
     check_castle();
     memcpy(rmc_site(0x5b870c), original, sizeof original);
     const unsigned entries[][2] = {{0, 0x414dd0},  {8, 0x414e30},  {16, 0x414eb0},
                                    {32, 0x4150e0}, {56, 0x4151e0}, {176, 0x415380}};
     for (unsigned i = 0; i < 6; ++i)
         wr64(VA(0x5d15a0) + entries[i][0], 0x140000000ull + entries[i][1]);
+    wr16(VA(0x5b8700),4);
     campaign_plan();
-    assert(hooks == 18 && writes == 7);
+    assert(hooks == 18 && writes == 8);
     menu_and_saves();
+
     actors();
     enable_rows = 1;
     wr32(VA(0xabb878), 0x10002);
@@ -395,4 +431,5 @@ int main(void) {
     assert(!rd8(VA(0x9ab540) + 0x24f) && !rd32(VA(0xabb878)));
     free(rmc_base);
     puts("Campaign rows, native slot copies, field policy and gauge transfers passed");
+    puts("Three title characters x two difficulties, independent saved looks and legacy campaigns passed");
 }

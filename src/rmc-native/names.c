@@ -7,6 +7,7 @@
 int look_current(void);
 static const unsigned char roxas[] = {0x3f, 0xa8, 0xb1, 0x9a, 0xac, 0};
 static const unsigned char xion[] = {0x45, 0xa2, 0xa8, 0xa7};
+static const unsigned char axel[] = {0x2e, 0xb1, 0x9e, 0xa5};
 static const unsigned char operands[32] = {0, 0, 0, 0, 1, 6, 1, 4, 3, 1, 1, 1, 1, 0, 1, 5,
                                            0, 4, 2, 4, 2, 2, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1};
 struct name {
@@ -48,7 +49,7 @@ static void render(struct name *n, int selected, int all) {
     for (size_t i = 0; src[i];) {
         if (selected && !strncmp((const char *)src + i, (const char *)roxas, 5) &&
             player_reference(n->id, src, i, all)) {
-            memcpy(dst, xion, 4);
+            memcpy(dst, selected == 3 ? axel : xion, 4); /* both four glyphs, one fewer than "Roxas" */
             dst += 4;
             i += 5;
         } else {
@@ -62,7 +63,8 @@ static void render(struct name *n, int selected, int all) {
 }
 static int selected, all_names;
 void names_refresh(void) {
-    int next = !!look_current(), all = rmc_int("gameplay", "names_in_text");
+    /* 0 Roxas, 1 Xion (either costume), 3 Axel */
+    int look = look_current(), next = look == 3 ? 3 : look == 1 || look == 2, all = rmc_int("gameplay", "names_in_text");
     lock();
     if (next != selected || all != all_names) {
         selected = next;

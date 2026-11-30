@@ -41,6 +41,22 @@ int main(void)
     const char show[]="[display]\ntitle_credit=show";
     assert(from_memory(show,sizeof show-1,error) && !rmc_int("display","title_credit"));
     assert(rmc_int("kh2.cache", "size") == 524288);
+    assert(rmc_int("gameplay", "axel_mode") == 1 && rmc_int("gameplay", "xion_modes") == 1 && rmc_int("character", "look") == 0);
+    const char axel[]="[gameplay]\naxel_mode=off\n[character]\nlook=3";
+    assert(from_memory(axel,sizeof axel-1,error) && !rmc_int("gameplay","axel_mode") && rmc_int("character","look")==3);
+    const char four[]="[character]\nlook=4";
+    assert(from_memory(four,sizeof four-1,error) && rmc_int("character","look")==4);
+    assert(rmc_config_load(NULL, error, sizeof error) && rmc_int("gameplay","axel_mode")==1);
+    assert(rmc_int("character", "axel_weapon") == 0);                      /* Keyblade by default */
+    const char chakrams[]="[character]\naxel_weapon=1";
+    assert(from_memory(chakrams,sizeof chakrams-1,error) && rmc_int("character","axel_weapon")==1);
+    const char weapon2[]="[character]\naxel_weapon=2";
+    assert(!from_memory(weapon2,sizeof weapon2-1,error) && rmc_int("character","axel_weapon")==1);
+    assert(rmc_config_load(NULL, error, sizeof error) && rmc_int("character","axel_weapon")==0);
+    assert(rmc_int("character", "scene_look") == 0);                        /* off by default: a picked look stays out of scenes */
+    const char scene_look[]="[character]\nscene_look=1";
+    assert(from_memory(scene_look,sizeof scene_look-1,error) && rmc_int("character","scene_look")==1);
+    assert(rmc_config_load(NULL, error, sizeof error) && rmc_int("character","scene_look")==0);
     assert(rmc_int("worlds", "worldpoint_amount") == 54);
     assert(!rmc_int("antiform", "disable_random_anti"));
     assert(rmc_int("combat", "proud_party_dmg") == 125);
@@ -50,6 +66,7 @@ int main(void)
     FILE *preset = fopen("../../dll/rmc.ini", "rb");
     assert(preset && rmc_config_load(preset, error, sizeof error));
     assert(rmc_int("display","title_credit"));
+    assert(rmc_int("gameplay","axel_mode") == 1);   /* the shipped rmc.ini names the key */
     assert(fclose(preset) == 0);
     const char valid[] = "\xef\xbb\xbf[Combat]\r\n beginner_HP_mult = 3.5\n"
         "begginer_hp_mult=4\n beginner_hp_mult=2\n[worlds]\nsymbol_di=1000, 1,2,3,255\n"
@@ -71,6 +88,12 @@ int main(void)
         assert(strstr(error, "rmc.ini line"));
         assert(rmc_value("combat", "beginner_hp_mult", 0) == 3.5);
     }
+    const char screen_ok[] = "[display]\ntitle_screen=2";
+    assert(from_memory(screen_ok, sizeof screen_ok - 1, error) && rmc_int("display", "title_screen") == 2);
+    const char screen_range[] = "[display]\ntitle_screen=3";              /* a bad title screen reads as Roxas, never a failed load */
+    assert(from_memory(screen_range, sizeof screen_range - 1, error) && rmc_int("display", "title_screen") == 0);
+    const char screen_word[] = "[display]\ntitle_screen=xion";
+    assert(from_memory(screen_word, sizeof screen_word - 1, error) && rmc_int("display", "title_screen") == 0);
     const char nul[] = "[combat]\nblow_gravity=1\0junk";
     assert(!from_memory(nul, sizeof nul - 1, error));
     assert(strstr(error, "NUL"));

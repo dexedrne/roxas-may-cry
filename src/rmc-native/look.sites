@@ -27,6 +27,8 @@
 3df930 hook
 3e6120 hook
 3e61e0 hook
+3e6370 hook
+3e63d0 hook
 3e62e0
 3e6310
 3f9850
@@ -53,4 +55,8 @@ abd248
 9acdd4
 2a11404
 19c3a0 hook
+2ff210 hook # menu model per-slot scale reader (camp menu)
 938730
+1c21e0 # instance builder of the player bodies (T103 room check)
+5b2bb0 # field allocator vtable (f_19c3a0)
+5b2be8 # field allocator second vtable (f_19c3a0)

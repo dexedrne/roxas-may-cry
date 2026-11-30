@@ -1,12 +1,16 @@
+# Fixed link timestamp so the DLL is byte-for-byte reproducible (lld reads SOURCE_DATE_EPOCH).
+export SOURCE_DATE_EPOCH ?= 1795491610
 KH_EXE ?= kh2fm.exe
-BUILD := run-native
+RMC_TWO_LOOKS ?= 0
+BUILD := run-native$(if $(filter 1,$(RMC_TWO_LOOKS)),-two-looks)
+EDITION_FLAGS := -DRMC_TWO_LOOKS=$(RMC_TWO_LOOKS)
 DLL := $(BUILD)/rmc-native.dll
 SITES := $(wildcard *.sites)
 SRC := settings.c menu_input.c names.c look.c campaign.c campaign_actor.c logo.c cheats.c native.c debug.c config.c gameplay.c difficulty.c heapflight.c tweaks.c $(filter-out %_test.c,$(wildcard tweaks_*.c))
 OBJ := $(SRC:%.c=$(BUILD)/%.o)
 MINGW ?= x86_64-w64-mingw32-gcc
 WINE_DEV ?= /usr
-CFLAGS_WIN := -std=gnu11 -O2 -Wall -Wextra -fno-strict-aliasing -I$(BUILD) -MMD -MP
+CFLAGS_WIN := $(EDITION_FLAGS) -std=gnu11 -O2 -Wall -Wextra -fno-strict-aliasing -I$(BUILD) -MMD -MP
 ifeq ($(shell command -v $(MINGW)),)
 WINCC := clang --target=x86_64-w64-windows-gnu
 CFLAGS_WIN += -isystem $(WINE_DEV)/include/wine/windows -isystem $(WINE_DEV)/include/wine/msvcrt -D_UCRT
@@ -104,11 +108,21 @@ test: check-settings
 .PHONY: check-settings
 
 $(BUILD)/campaign-test: campaign_test.c campaign.c campaign_actor.c campaign_fields.inc castle_rules.inc campaign.h tweaks_game.h | $(BUILD)
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror $< -o $@
+	$(CC) $(EDITION_FLAGS) -std=gnu11 -O2 -Wall -Wextra -Werror $< -o $@
 $(BUILD)/look-test: look_test.c look.c look.h look_voice.inc tweaks_game.h | $(BUILD)
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror $< -o $@
+	$(CC) $(EDITION_FLAGS) -std=gnu11 -O2 -Wall -Wextra -Werror $< -o $@
 check-character: $(BUILD)/campaign-test $(BUILD)/look-test
 	$(BUILD)/campaign-test
 	$(BUILD)/look-test
 test: check-character
 .PHONY: check-character
+
+$(BUILD)/growth-test: growth_test.c tweaks_growth.c config.c config.h config_fields.inc tweaks_game.h | $(BUILD)
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror growth_test.c tweaks_growth.c config.c -o $@
+check-growth: $(BUILD)/growth-test
+	$< on
+	$< off
+	$< configured
+	$< data; test $$? = 7
+test: check-growth
+.PHONY: check-growth

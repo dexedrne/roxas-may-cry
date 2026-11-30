@@ -5,8 +5,9 @@ static unsigned char menu[80], widgets[4][0x220], *slots[4], room[10], actor[0x6
     level[16];
 static u64 active, ref, layout = 42;
 static u8 keys, running;
-static u32 system_id = 3, title_mode;
-static int original_rows, built_rows;
+static u32 system_id = 3, title_mode, title_cursor, title_count;
+static u8 title_rows[8];
+static int original_rows, built_rows, opened_via_cheats;
 static void add_widget(u64 list, int row, int x, int y, u64 resource, int id, u64 desc, u64 animation) {
     assert(list == active && row == original_rows + built_rows && row < 4);
     assert(!x && !y && resource == layout && id == (0x8000 | EXTRA_ID) && animation == desc + 8);
@@ -30,6 +31,7 @@ static u64 native_build(u64 a, u64 b, u64 c, u64 d) {
 }
 static u64 native_open(u64 id, u64 mode, u64 a, u64 b) {
     assert(id == 1 && mode == 0 && !a && !b);
+    opened_via_cheats = 1;
     return build(0, 0, 0, 0);
 }
 static int point, appearance, requested = -1, mode, stores, fail_write;
@@ -92,6 +94,12 @@ unsigned char *rmc_site(unsigned id) {
         return (void *)&title_mode;
     case 0xb1d5d8:
         return (void *)&active;
+    case 0xb1d5e4:
+        return (unsigned char *)&title_cursor;
+    case 0xb1d5f0:
+        return (unsigned char *)&title_count;
+    case 0x5b8620:
+        return title_rows;
     case 0xbef650:
         return (void *)&active;
     case 0xbef680:
@@ -132,7 +140,8 @@ void rmc_fail(const char *msg) {
 static unsigned buttons;
 unsigned menu_buttons(void) { return buttons; }
 void menu_pad_text(char *text, size_t cap, int row) { snprintf(text, cap, "Input %d", row); }
-int menu_key(int t) { return t && keys; }
+static u8 f7;
+int menu_key(int t) { return t == 1 ? keys : t == 2 ? f7 : 0; }
 void look_frame(void) {}
 void cheats_frame(void) {}
 void campaign_frame(void) {}
@@ -151,7 +160,21 @@ const char *look_request(int target,int save) {
     requested = appearance = target;
     return NULL;
 }
-int look_available(int target) { return target != 2; }
+static int hd_installed, axel_installed, chakram_set, weapon_value, weapon_sets;
+int look_available(int target) { return target == 4 ? hd_installed : target == 3 ? axel_installed : target != 2; }
+/* logo.c's title screens, as there (logo_test.c tests them in full) */
+int title_screen_available(int s) { return !s || (s == 1 && (look_available(1) || look_available(2))) || (s == 2 && look_available(3)); }
+int title_screen(void) { int s = rmc_int("display", "title_screen"); return s >= 0 && s <= 2 && title_screen_available(s) ? s : 0; }
+int title_screen_next(int s) { for (int i = 1; i <= 3; ++i) if (title_screen_available((s + i) % 3)) return (s + i) % 3; return 0; }
+int title_screen_cycle(void) { int to = title_screen_next(title_screen()); settings_store("display", "title_screen", to); return to; }
+int look_weapon_ready(void) { return chakram_set; }
+int look_weapon(void) { return weapon_value; }
+const char *look_weapon_set(int value, int save) {
+    if (look_reason(save)) return look_reason(save);
+    ++weapon_sets;
+    weapon_value = value;
+    return NULL;
+}
 int settings_store(const char *s, const char *k, int v) {
     if (fail_write)
         return 0;
@@ -165,11 +188,17 @@ static void menu_path(void) {
     orig_title = stub;
     orig_build = native_build;
     orig_open = native_open;
-    buttons=0x100;
+    /* R3 alone cycles the title screen once per press (held: no repeat); without the Axel pack XION <-> ROXAS */
+    buttons=0x80;
     title(0,0,0,0);title(0,0,0,0);
-    assert(rmc_int("display","title_style")==2);
-    buttons=0; title(0,0,0,0);buttons=0x100; title(0,0,0,0);
-    assert(rmc_int("display","title_style")==1);
+    assert(rmc_int("display","title_screen")==1);
+    buttons=0; title(0,0,0,0);buttons=0x80; title(0,0,0,0);
+    assert(rmc_int("display","title_screen")==0);
+    buttons=0x80|0x1000; title(0,0,0,0);              /* R3 with another button: nothing */
+    assert(rmc_int("display","title_screen")==0);
+    buttons=0; title(0,0,0,0); f7=1; title(0,0,0,0); f7=0; title(0,0,0,0);   /* F7 does the same */
+    assert(rmc_int("display","title_screen")==1);
+    rmc_config_publish("display","title_screen",0);
     buttons=0; stores=0;
     keys = 1;
     original_rows = 2;
@@ -223,7 +252,11 @@ static void menu_path(void) {
     select_row(0);
     assert(page == DISPLAY && rd16(active + 4) == 4);
     select_row(1);
-    assert(rmc_int("display", "title_logo") == 1);
+    assert(rmc_int("display", "title_screen") == 1);
+    select_row(2);                                         /* Axel Won't Cry without the Axel pack: not taken */
+    assert(rmc_int("display", "title_screen") == 1 && feedback && !strcmp(feedback, "Missing character pack"));
+    select_row(0);
+    assert(rmc_int("display", "title_screen") == 0);
     select_row(3);
     select_row(1);
     assert(page == GAMEPLAY);
@@ -238,6 +271,100 @@ static void menu_path(void) {
     assert(page == CONTROLLER);
     select_row(3);
     assert(page == HOME && select_row(-2) == -2);
+    /* The Character page with the Axel pack installed: the fourth row is Axel (it was "Settings"). */
+    unsigned char expect[70];
+    enter(HOME, 0);
+    select_row(0);
+    menu_encode(expect, "Settings");
+    assert(page == CHARACTER && !strcmp((char *)rows[3] + 2, (char *)expect));
+    axel_installed = 1;
+    enter(CHARACTER, 0);
+    menu_encode(expect, "Axel");
+    assert(!strcmp((char *)rows[3] + 2, (char *)expect) && rows[3][0] == 0x0b);
+    requested = -1;
+    assert(select_row(3) == -1 && page == CHARACTER && requested == 3 && appearance == 3);
+    menu_encode(expect, "Axel (current)");
+    assert(!strcmp((char *)rows[3] + 2, (char *)expect));
+    menu_encode(expect, "Roxas");
+    assert(!strcmp((char *)rows[0] + 2, (char *)expect));
+    hd_installed=1;
+    assert(select_row(0)==-1 && page==ROXAS_COSTUME);
+    assert(select_row(1)==-1 && requested==4 && appearance==4);
+    menu_encode(expect, "Roxas (HD) (current)");
+    assert(!strcmp((char *)rows[1] + 2, (char *)expect));
+    assert(select_row(-2)==-1 && page==CHARACTER);
+    menu_encode(expect, "Roxas (current)");
+    assert(!strcmp((char *)rows[0] + 2, (char *)expect));
+    assert(select_row(0)==-1 && page==ROXAS_COSTUME);
+    assert(!strcmp(hint(), "Confirm to change Roxas costume"));
+    assert(select_row(0)==-1 && requested==0 && appearance==0);
+    assert(select_row(-2)==-1 && page==CHARACTER);
+    assert(select_row(3)==-1 && requested==3);
+    hd_installed=0;
+    /* With the chakram set the Axel row names his weapon, and confirming it while he is current switches the weapon. */
+    chakram_set = 1;
+    draw_page();
+    menu_encode(expect, "Axel: Keyblade (current)");
+    assert(!strcmp((char *)rows[3] + 2, (char *)expect));
+    requested = -1;
+    assert(select_row(3) == -1 && weapon_sets == 1 && weapon_value == 1 && requested == -1 && appearance == 3);
+    menu_encode(expect, "Axel: Chakrams (current)");
+    assert(!strcmp((char *)rows[3] + 2, (char *)expect));
+    assert(select_row(3) == -1 && weapon_sets == 2 && weapon_value == 0);
+    appearance = 1;                                        /* another look current: the row picks Axel, as before */
+    draw_page();
+    menu_encode(expect, "Axel: Keyblade");
+    assert(!strcmp((char *)rows[3] + 2, (char *)expect));
+    assert(select_row(3) == -1 && weapon_sets == 2 && requested == 3 && appearance == 3);
+    chakram_set = 0;
+    draw_page();
+    menu_encode(expect, "Axel (current)");
+    assert(!strcmp((char *)rows[3] + 2, (char *)expect));
+    /* With the Axel pack R3 visits all three title screens, whatever the current look */
+    rmc_config_publish("display", "title_screen", 0);
+    wr8(data_at(0x9006b0), 0);
+    wr32(data_at(0xb1d5ec), 0);
+    wr64(data_at(0xb1d5d8), 1);
+    for (int want = 1; want <= 3; ++want) {
+        appearance = want & 3;
+        buttons = 0; title(0, 0, 0, 0); buttons = 0x80; title(0, 0, 0, 0);
+        assert(rmc_int("display", "title_screen") == want % 3);
+    }
+    /* Row 3 opens the settings menu like F2/RB; the row count is raised to 4. */
+    title_cursor = 3;
+    title_count = 3;
+    title_rows[3] = title_rows[7] = 0;
+    buttons = 0;
+    title(0, 0, 0, 0);                        /* raises the count and keeps the last row's highlight frame */
+    assert(title_count == 4 && title_rows[3] == 0x12 && title_rows[7] == 0x04);
+    active = (u64)menu;                       /* the menu mock the open path draws through */
+    wr64(active + 0x28, (u64)slots);
+    original_rows = 2;                        /* two native rows: the two mod rows fill the widget list */
+    opened_via_cheats = 0;
+    buttons = 0x1000;
+    title(0, 0, 0, 0);                        /* A on row 3 -> native_open(1, 0) -> HOME */
+    assert(opened_via_cheats == 1 && standalone && from_title && page == HOME);
+    title_cursor = 0;
+    title_count = 0;
+    active = 1;                               /* back to the title-menu mock for the checks below */
+    {
+        enter(DISPLAY, 0);
+        menu_encode(expect, "Axel Won't Cry");
+        assert(!strcmp((char *)rows[2] + 2, (char *)expect));
+        menu_encode(expect, "Roxas May Cry (current)");
+        assert(!strcmp((char *)rows[0] + 2, (char *)expect));
+        enter(CHARACTER, 0);
+    }
+    appearance = 2;
+    buttons = 0; title(0, 0, 0, 0);
+    wr64(data_at(0xb1d5d8), 0);
+    select_row(0);
+    assert(requested == 0 && appearance == 0);
+    select_row(-2);
+    axel_installed = 0;
+    standalone = 1;
+    enter(HOME, 0);
+    assert(select_row(-2) == -2);
 }
 static void test_names(void) {
     const unsigned char original[] = {7,    0x3f, 0xa8, 0xb1, 0,    0x3f, 0xa8, 0xb1, 0x9a,
@@ -256,6 +383,18 @@ static void test_names(void) {
     const unsigned char label[] = {0x3f, 0xa8, 0xb1, 0x9a, 0xac, 0};
     p = names_display(0x851f, label);
     assert(p[0] == 0x45 && !p[4]);
+    appearance = 3; /* Axel: four glyphs, like Xion */
+    names_refresh();
+    assert(p[0] == 0x2e && p[1] == 0xb1 && p[2] == 0x9e && p[3] == 0xa5 && !p[4]);
+    appearance = 2;
+    names_refresh();
+    assert(p[0] == 0x45 && !p[4]);
+    appearance = 3;
+    names_refresh();
+    assert(p[0] == 0x2e && !p[4]);
+    appearance = 4;
+    names_refresh();
+    assert(!memcmp(p, label, sizeof label));
     appearance = 0;
     names_refresh();
     assert(!memcmp(p, label, 6));
@@ -303,4 +442,5 @@ int main(void) {
     test_camp_draw();
     puts("Native settings routes, field and save-point pickers, persistence errors, message control codes and tutorial HP "
          "passed");
+    puts("Axel: the Character page's fourth row, its Keyblade / Chakrams switch, the title artwork rule and the name in texts passed");
 }
