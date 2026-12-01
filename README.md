@@ -47,16 +47,6 @@ python3 tools/build-two-look-edition.py roxasmaycry-1.2.9.zip \
 
 The DLL cross-build, same-moveset switch fixture, and ZIP checks passed. The 1.3.0 build still needs an OpenKH install and Windows gameplay pass. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
 
-## Friends May Cry
-
-![Friends May Cry](docs/img/friends-may-cry.webp)
-
-Friends May Cry is the separate project for the broader playable roster and Arena. Its OpenKH preview includes Friends Are Everything and offline Arena Practice. The native build carries the newer Arena modes. [Friends May Cry on GitHub](https://github.com/dexedrne/friends-may-cry) · [Downloads on vyvanse.beer](https://vyvanse.beer/kh-mods/#friends-may-cry)
-
-## known issues
-
-- Limit and Light & Dark forms in Timeless River still need a Windows gameplay pass.
-
 ## credits
 
 - Jun (makaihana975 @ deviantart) for 3D Keyblade modelling.
@@ -68,4 +58,4 @@ i've burnt an unbelievable amount of time, money and my own health on this. it's
 
 ## license
 
-our code is MIT ([LICENSE](LICENSE)). the fonts keep their SIL Open Font Licenses ([fonts/](fonts)).
+The source code in this repository is licensed under the [MIT License](LICENSE). You can use, modify, and share it as long as you keep the copyright and license notice. The [fonts](fonts/) use the SIL Open Font License.
