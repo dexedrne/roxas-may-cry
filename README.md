@@ -6,7 +6,7 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 ## download
 
-**[Download Roxas May Cry 1.3.0](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.0.zip)** (544 MiB)
+**[Download Roxas May Cry 1.3.0](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.0.zip)** (544 MiB). [GitHub release, mirror and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.0)
 
 ## playable looks
 
@@ -42,12 +42,12 @@ You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 Build the native DLL against your supported Steam executable, then repack the published 1.2.9 ZIP. The packager verifies the base archive hash and checks the OpenKH manifest against the retained files.
 
 ```sh
-make -C src/rmc-native RMC_TWO_LOOKS=1 KH_EXE=/path/to/kh2fm.exe all check-character
+make -C src/rmc-native RMC_TWO_LOOKS=1 SOURCE_DATE_EPOCH=1796075000 KH_EXE=/path/to/kh2fm.exe all check-character
 python3 tools/build-two-look-edition.py roxasmaycry-1.2.9.zip \
   src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.0.zip
 ```
 
-The DLL cross-build, same-moveset switch fixture, and ZIP checks passed. The 1.3.0 build still needs an OpenKH install and Windows gameplay pass. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
+The link timestamp above reproduces the shipped DLL byte for byte. The same-moveset switch fixture passed. OpenKH built all 6,395 PC targets from the 1.3.0 ZIP, and each matched its source. Wine loaded the DLL and resolved both Panacea exports. A live Steam gameplay pass is still pending. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
 
 ## credits
 
