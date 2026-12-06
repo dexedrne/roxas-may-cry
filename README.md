@@ -17,7 +17,7 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 Switch looks at save points or in the cheats menu. Both looks play the same campaign and use the Roxas May Cry title screen. Story cutscenes keep Roxas.
 
-For Xion’s own ground and aerial combos or Axel’s chakrams, play the Friends Are Everything mode in Friends May Cry. It builds on this campaign and adds Arena Practice and Network Versus. [Friends May Cry install guide](https://github.com/dexedrne/friends-may-cry#install-with-openkh) · [Windows Arena Preview 48](https://github.com/dexedrne/friends-may-cry/releases/tag/v0.1.6-preview.48)
+For Xion’s own ground and aerial combos or Axel’s chakrams, play the Friends Are Everything mode in Friends May Cry. It builds on this campaign and adds Arena Practice and Network Versus. [Friends May Cry install guide](https://github.com/dexedrne/friends-may-cry#install-with-openkh) · [Windows Arena Preview 49](https://github.com/dexedrne/friends-may-cry/releases/tag/v0.1.6-preview.49)
 
 ## install
 
