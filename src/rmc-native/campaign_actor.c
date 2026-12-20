@@ -226,6 +226,32 @@ static void ending_pause(void) {
         return;
     wr8(VA(0xabb878), 0);
 }
+/* Treasure pickups 610–613 and usable Light & Dark abilities live in separate save tables. */
+static void sync_limit_rewards(void) {
+    static const u16 abilities[] = {571, 569, 572, 570}; /* Dual Shot, Final Arcana, The End, Magic Hour */
+    u64 save = VA(0x9a98b0);
+    if (!(rd8(save + 0x36ca) & 8) || !rd64(ACTIVE) || rd16(VA(0x9acdd4)) ||
+        rd8(VA(0x9006b0)) || rd64(VA(0x9ba928)) || rd8(VA(0x9ba8d1)) || rd64(VA(0x2a11478)))
+        return;
+    for (unsigned i = 0; i < 4; ++i) {
+        if (!rd8(save + 0x36b8 + i))
+            continue;
+        u64 empty = 0;
+        for (unsigned j = 0; j < 24; ++j) {
+            u64 slot = save + 0x336c + 2*j;
+            u16 skill = rd16(slot);
+            if ((skill & 0x7fff) == abilities[i]) {
+                empty = 0;
+                break;
+            }
+            if (!skill && !empty)
+                empty = slot;
+        }
+        if (empty)
+            wr16(empty, 0x8000 | abilities[i]);
+    }
+}
+
 void campaign_frame(void) {
     ending_pause();
     if (death_pending) {
@@ -233,6 +259,7 @@ void campaign_frame(void) {
         return;
     }
     castle_frame();
+    sync_limit_rewards();
     u64 actor = command_actor;
     command_actor = 0;
     if (!actor || !campaign_mode() || rd64(ACTIVE) != actor || rd64(FC + 0xae0) != actor ||

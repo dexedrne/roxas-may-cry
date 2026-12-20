@@ -385,9 +385,43 @@ static void check_castle(void) {
     assert(rd16(place+4)==58 && rd16(place+6)==58 && rd16(place+8)==58);
     memset((void *)place,0,12);
 }
+static void check_limit_rewards(void) {
+    u64 save = VA(0x9a98b0), skills = save + 0x336c;
+    wr64(ACTIVE, 1);
+    wr16(skills, 0x823d);
+    wr16(skills + 2, 0x823b); /* Dual Shot from the tower script */
+    wr8(save + 0x36b8, 1);
+    wr8(save + 0x36b9, 1);
+    campaign_frame();
+    assert(!rd16(skills + 4)); /* No Light & Dark yet. */
+    wr8(save + 0x36ca, 8);
+    wr16(VA(0x9acdd4), 3);
+    campaign_frame();
+    assert(!rd16(skills + 4));
+    wr16(VA(0x9acdd4), 0);
+    campaign_frame();
+    assert(rd16(skills + 4) == 0x8239 && !rd16(skills + 6));
+    wr8(save + 0x36ba, 1);
+    wr8(save + 0x36bb, 1);
+    campaign_frame();
+    assert(rd16(skills + 6) == 0x823c && rd16(skills + 8) == 0x823a);
+    wr16(skills + 4, 569); /* Keep an existing disabled entry. */
+    campaign_frame();
+    assert(rd16(skills + 4) == 569 && !rd16(skills + 10));
+    for (int i = 0; i < 24; ++i)
+        wr16(skills + 2*i, 0x823d);
+    campaign_frame();
+    for (int i = 0; i < 24; ++i)
+        assert(rd16(skills + 2*i) == 0x823d);
+    assert(!rd16(skills + 48));
+    memset((void *)save, 0, 0x10fc0);
+    wr64(ACTIVE, 0);
+}
+
 int main(void) {
     rmc_base = calloc(1, 0x2af0000);
     assert(rmc_base);
+    check_limit_rewards();
 #if RMC_TWO_LOOKS
     u64 save=VA(0x9a98b0);
     wr32(save+LEVEL,2);

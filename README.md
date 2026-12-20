@@ -6,9 +6,13 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 ## download
 
-**[Download Roxas May Cry 1.3.1](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.1.zip)** (543 MiB). [GitHub mirror, release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.1)
+**[Download Roxas May Cry 1.3.2](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.2.zip)** (543 MiB). [GitHub mirror, release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.2)
 
 This full ZIP includes the 927e2 startup fix. Yen Sid's Tower grants Light & Dark, Dual Shot and Final Arcana. The second Twilight Town visit gives Bladeless, The End and Magic Hour in place of a duplicate Light & Dark. These rewards apply when you reach the event. They do not apply retroactively to existing saves.
+
+**Missing a Limit after collecting its item?** In 1.3.2, load your existing save and return to normal field control outside a Drive Form. Enter Light & Dark and check Limits. The game restores missing abilities for owned Limit items. Save to a separate slot.
+
+If you already have 1.3.1, the [small Limit fix](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.1/RMC-1.3.1-Limit-fix.zip) gives you the same plugin. Put it above 1.3.1 and enable only those two mods. Disable it when using the full 1.3.2 ZIP.
 
 ## playable looks
 
@@ -23,7 +27,7 @@ For Xion’s own ground and aerial combos or Axel’s chakrams, play the Friends
 
 ## install
 
-Import `roxasmaycry-1.3.1.zip` as a local ZIP in OpenKH Mods Manager, select KH2 PC, enable Roxas May Cry, then build and launch with Panacea enabled. Disable older entries, the separate 927e2 overlay, NMC and Friends May Cry. Enable 1.3.1 alone. Back up your saves before switching builds.
+Import `roxasmaycry-1.3.2.zip` as a local ZIP in OpenKH Mods Manager, select KH2 PC, enable Roxas May Cry, then build and launch with Panacea enabled. Disable older entries, the separate 927e2 and Limit overlays, NMC and Friends May Cry. Enable 1.3.2 alone. Back up your saves before switching builds.
 
 You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 
@@ -39,17 +43,17 @@ You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 - postgame: the Cavern of Remembrance, the Absent Silhouettes, the data fights and Mushroom XIII.
 - menu, pause screen, HUD and save point fixes for every look.
 
-## build 1.3.1
+## build 1.3.2
 
 Build the native DLL against your supported Steam executable, then repack the published 1.2.9 ZIP. The packager verifies the base archive hash and checks the OpenKH manifest against the retained files.
 
 ```sh
 make -C src/rmc-native RMC_TWO_LOOKS=1 SOURCE_DATE_EPOCH=1796075000 KH_EXE=/path/to/kh2fm.exe all check-character
 python3 tools/build-two-look-edition.py roxasmaycry-1.2.9.zip \
-  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.1.zip
+  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.2.zip
 ```
 
-The link timestamp above reproduces the shipped DLL byte for byte. The same-moveset switch fixture passed. OpenKH built all 6,395 PC targets from the 1.3.1 ZIP, and each matched its source. Wine loaded the DLL and resolved both Panacea exports. A live Steam gameplay pass is still pending. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
+The link timestamp above reproduces the shipped DLL byte for byte. The same-moveset switch fixture passed. OpenKH built all 6,395 PC targets from the 1.3.2 ZIP, and each matched its source. Wine loaded the DLL and resolved both Panacea exports. A live Steam gameplay pass is still pending. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
 
 ## credits
 
