@@ -70,7 +70,7 @@ static const struct option multipliers[] = {{"EXP", "cheats", "cheat_exp_mult"},
 static const struct option gameplay[] = {{"Tutorial HP", "gameplay", "tutorial_fight"},
                                          {"Names", "gameplay", "names_in_text"},
                                          {"Save labels", "gameplay", "save_difficulty"}};
-static Fn4 orig_message, orig_build, orig_input, orig_help, orig_open, orig_title, orig_tick, orig_tutorial;
+static Fn4 orig_message, orig_build, orig_input, orig_help, orig_open, orig_title, orig_tick, orig_riku_hp;
 
 static u64 message(u64 id, u64 b, u64 c, u64 d) {
     unsigned key = (unsigned)id & 0x7fff;
@@ -418,16 +418,19 @@ static u64 tick(u64 a, u64 b, u64 c, u64 d) {
     names_refresh();
     return orig_tick(a, b, c, d);
 }
-static u64 tutorial(u64 args, u64 b, u64 c, u64 d) {
+static u64 riku_hp(u64 args, u64 b, u64 c, u64 d) {
     u64 actor = 0;
     u64 place = data_at(0x717008);
-    if (rd16(place) == 0x0312 && rd16(place + 6) == 0x1301 && rd32(args + 8) == 130 &&
-        rmc_int("gameplay", "tutorial_fight")) {
+    u16 room = rd16(place), battle = rd16(place + 6);
+    // HE18_MS108 reuses the opening duel's 1-HP Riku, regardless of the Tutorial HP setting.
+    int olympus = room == 0x1206 && battle == 0xab;
+    int intro = room == 0x0312 && battle == 0x1301 && rmc_int("gameplay", "tutorial_fight");
+    if ((olympus || intro) && rd32(args + 8) == 130) {
         u64 ref = call4(0x4ad270, rd32(args), 0, 0, 0);
         if (ref)
             actor = call4(0x4ad270, rd32(ref + 4), 0, 0, 0);
     }
-    u64 result = orig_tutorial(args, b, c, d);
+    u64 result = orig_riku_hp(args, b, c, d);
     if (actor) {
         u64 sheet = rd64(actor + 0x5c0), enemy = call4(0x3ebf30, 135, 0, 0, 0),
             level = call4(0x3ee8c0, 0, 0, 0, 0);
@@ -457,5 +460,5 @@ void settings_plan(void) {
     rmc_hook(0x2b35a0, title, (void **)&orig_title);
     rmc_hook(0x3ad9a0, message, (void **)&orig_message);
     rmc_hook(0x105e10, tick, (void **)&orig_tick);
-    rmc_hook(0x431a70, tutorial, (void **)&orig_tutorial);
+    rmc_hook(0x431a70, riku_hp, (void **)&orig_riku_hp);
 }

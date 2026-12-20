@@ -52,12 +52,13 @@ static u64 mock_message(u64 a, u64 b, u64 c, u64 d) {
     (void)d;
     return (u64)stock_text;
 }
-static u64 mock_tutorial(u64 a, u64 b, u64 c, u64 d) {
+static u64 mock_riku_hp(u64 a, u64 b, u64 c, u64 d) {
     (void)a;
     (void)b;
     (void)c;
     (void)d;
     wr32((u64)status, 2);
+    wr32((u64)status + 4, 2);
     return 42;
 }
 static u8 draw_nodes[4][32];
@@ -427,23 +428,34 @@ static void test_names(void) {
     names_refresh();
     assert(!memcmp(p, label, 6));
 }
-static void test_tutorial(void) {
-    rmc_config_publish("gameplay", "tutorial_fight", 0);
-    u32 args[] = {1, 0, 130};
-    orig_tutorial = mock_tutorial;
-    wr16((u64)room, 0x312);
-    wr16((u64)room + 6, 0x1301);
+static void check_riku_hp(u16 place, u16 battle, u32 param, u32 expected) {
+    u32 args[] = {1, 0, param};
+    wr16((u64)room, place);
+    wr16((u64)room + 6, battle);
+    assert(riku_hp((u64)args, 0, 0, 0) == 42);
+    assert(rd32((u64)status) == expected && rd32((u64)status + 4) == expected);
+}
+static void test_riku_hp(void) {
+    orig_riku_hp = mock_riku_hp;
     wr32((u64)&ref + 4, 2);
     wr64((u64)actor + 0x5c0, (u64)status);
     wr16((u64)enemy, 135);
     wr16((u64)enemy + 4, 151);
     wr16((u64)level, 11);
-    assert(tutorial((u64)args, 0, 0, 0) == 42 && rd32((u64)status) == 2);
+    rmc_config_publish("gameplay", "tutorial_fight", 0);
+    check_riku_hp(0x0312, 0x1301, 130, 2);
     rmc_config_publish("gameplay", "tutorial_fight", 1);
-    assert(tutorial((u64)args, 0, 0, 0) == 42 && rd32((u64)status) == 17 && rd32((u64)status + 4) == 17);
-    room[1]++;
-    tutorial((u64)args, 0, 0, 0);
-    assert(rd32((u64)status) == 2);
+    check_riku_hp(0x0312, 0x1301, 130, 17);
+    check_riku_hp(0x0412, 0x1301, 130, 2);
+
+    wr16((u64)enemy + 4, 300);
+    wr16((u64)level, 142);
+    check_riku_hp(0x1206, 0xab, 130, 426);
+    rmc_config_publish("gameplay", "tutorial_fight", 0);
+    check_riku_hp(0x1206, 0xab, 130, 426);
+    check_riku_hp(0x1206, 0xab, 131, 2);
+    check_riku_hp(0x1206, 0xac, 130, 2);
+    check_riku_hp(0x1106, 0xab, 130, 2);
 }
 static void test_camp_draw(void) {
     u8 task[32]={0},manager[40]={0};
@@ -467,9 +479,9 @@ int main(void) {
     assert(rmc_config_load(NULL, err, sizeof err));
     menu_path();
     test_names();
-    test_tutorial();
+    test_riku_hp();
     test_camp_draw();
-    puts("Native settings routes, field and save-point pickers, persistence errors, message control codes and tutorial HP "
+    puts("Native settings routes, field and save-point pickers, persistence errors, message control codes and Riku HP (intro and Olympus) "
          "passed");
     if (!RMC_TWO_LOOKS) puts("Axel: the Character page's fourth row, its Keyblade / Chakrams switch, the title artwork rule and the name in texts passed");
     return 0;
