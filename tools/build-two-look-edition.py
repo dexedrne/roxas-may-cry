@@ -29,7 +29,7 @@ def retained(name):
 def manifest(source):
     _, rules = source.split("assets:\n", 1)
     result = ['title: Roxas May Cry\ngame: kh2\n',
-              'description: "Version 1.3.3. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
+              'description: "Version 1.3.4. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
               'Both looks share Roxas\'s moveset. Critical and Less Than Nothing."\nassets:\n']
     expected = set()
     end = 0
@@ -85,6 +85,22 @@ def update_rewards(data, event, program, award, old, new):
     return buf
 
 
+def update_aerial_contacts(data):
+    # Stop contact 156 two motion ticks before each weapon hit starts in W_EX010.
+    # The second finisher (736) shares the same motion data as 732.
+    buf = bytearray(data)
+    contact = struct.pack("<hhBBhh", 0, -1, 10, 2, 156, 27)
+    for slot, name, first_hit in ((724, b"Air1", 14), (728, b"Air2", 12),
+                                  (732, b"AFn1", 16), (768, b"Spir", 8)):
+        kind, tag, offset, size = struct.unpack_from("<I4sII", data, 16 + 16 * slot)
+        if (kind != 17 or tag != name or offset + size > len(data)
+                or data.count(contact, offset, offset + size) != 1):
+            raise ValueError(f"unexpected aerial contact in motion {slot}")
+        pos = data.index(contact, offset, offset + size)
+        struct.pack_into("<h", buf, pos + 2, first_hit - 2)
+    return buf
+
+
 def build(base, dll, output):
     with base.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != BASE_SHA256:
@@ -112,6 +128,8 @@ def build(base, dll, output):
                 (15227, "673944080e863358174f1844f05e4f1bf791287995c333b93519533d2d3c425d", 68, 14, "2eb19ea5"),
                 (17819, "23ff09cec11519ee84ac8e9faabd2edfadffd4d8cc38c38773f36bd3cd44ce10", 58, 17, ""),
             ])
+            moves = "obj/P_EX100.mset"
+            replacements[moves] = update_aerial_contacts(original.read(moves))
             for name, rule in REWARDS.items():
                 replacements[name] = update_rewards(original.read(name), *rule)
             members = {info.filename for info in original.infolist() if retained(info.filename)}
