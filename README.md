@@ -12,7 +12,9 @@ This full ZIP includes the 927e2 startup fix. Yen Sid's Tower grants Light & Dar
 
 **Missing a Limit after collecting its item?** In 1.3.2, load your existing save and return to normal field control outside a Drive Form. Enter Light & Dark and check Limits. The game restores missing abilities for owned Limit items. Save to a separate slot.
 
-If you already have 1.3.1, the [small Limit fix](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.1/RMC-1.3.1-Limit-fix.zip) gives you the same plugin. Put it above 1.3.1 and enable only those two mods. Disable it when using the full 1.3.2 ZIP.
+**Already have 1.3.1?** Import the [132 KiB upgrade](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.1/RMC-1.3.1-to-1.3.2.zip) above 1.3.1 in OpenKH and enable only those two mods. Disable the older Limit-only fix. This gives you the same game files as the full 1.3.2 ZIP.
+
+At New Game / Load, press **F2** or **RB/R1** to open the new Windows settings dialog. The in-game settings menu and save-point character picker are still available. The Chakram Charm description now names Axel.
 
 ## playable looks
 
@@ -27,7 +29,7 @@ For Xion’s own ground and aerial combos or Axel’s chakrams, play the Friends
 
 ## install
 
-Import `roxasmaycry-1.3.2.zip` as a local ZIP in OpenKH Mods Manager, select KH2 PC, enable Roxas May Cry, then build and launch with Panacea enabled. Disable older entries, the separate 927e2 and Limit overlays, NMC and Friends May Cry. Enable 1.3.2 alone. Back up your saves before switching builds.
+Import `roxasmaycry-1.3.2.zip` as a local ZIP in OpenKH Mods Manager, select KH2 PC, enable Roxas May Cry, then build and launch with Panacea enabled. Disable older entries, all separate overlays, NMC and Friends May Cry. Enable 1.3.2 alone. Back up your saves before switching builds.
 
 You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 

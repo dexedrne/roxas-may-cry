@@ -51,7 +51,9 @@ void menu_encode(unsigned char *dst, const char *src) {
 enum page { STOCK, HOME, MORE, CHARACTER, CHEATS, DISPLAY, GAMEPLAY, CONTROLLER, ABOUT, MULTIPLIERS, ROXAS_COSTUME };
 enum { EXTRA_ID = 30100, HELP_ID };
 static enum page page;
-static int standalone, opening, from_title, stock_rows;
+static int standalone, from_title, stock_rows;
+static int title_count_rows, title_focus;
+static char title_labels[4][70];
 static u64 active_list, saved[4];
 static unsigned char rows[4][70], help[128], extra[40];
 static const char *feedback;
@@ -83,6 +85,10 @@ static u64 message(u64 id, u64 b, u64 c, u64 d) {
 }
 static u64 widget(u64 menu, int row) { return rd64(rd64(menu + 0x28) + 8 * row); }
 static void label(int row, const char *s) {
+    if (from_title) {
+        snprintf(title_labels[row], sizeof title_labels[row], "%s", s);
+        return;
+    }
     rows[row][0] = 0x0b;
     rows[row][1] = 76;
     menu_encode(rows[row] + 2, s);
@@ -181,6 +187,12 @@ static void enter(enum page next, int cursor) {
     int count = (next == MULTIPLIERS || (next == HOME && from_title)) ? 3 : 4;
     if (RMC_TWO_LOOKS && next == CHARACTER) count = 3;
     if (RMC_TWO_LOOKS && next == DISPLAY) count = 2;
+    if (from_title) {
+        title_count_rows = count;
+        title_focus = cursor;
+        draw_page();
+        return;
+    }
     wr16(active_list + 4, count);
     if (next == STOCK)
         for (int i = 0; i < 4; i++)
@@ -292,6 +304,10 @@ static int select_row(int row) {
             feedback = "Could not save rmc.ini";
     } else if (row == 3)
         enter(page == CONTROLLER ? HOME : MORE, 0);
+    if (from_title) {
+        draw_page();
+        return -1;
+    }
     call4(0x2eb740, row < 0 ? 3 : 2, 1, 0, 0);
     if (page != STOCK) {
         draw_page();
@@ -337,8 +353,8 @@ static u64 draw_pass(u64 task,u64 b,u64 c,u64 d) {
 }
 static u64 open_menu(u64 id, u64 mode, u64 c, u64 d) {
     uintptr_t caller = (uintptr_t)__builtin_return_address(0);
-    if (caller == data_at(0x15731e) && !id && ((menu_buttons() & 0x40) || menu_key(0))) {
-        opening = 1;
+    standalone = caller == data_at(0x15731e) && !id && ((menu_buttons() & 0x40) || menu_key(0));
+    if (standalone) {
         id = 1;
         mode = 0;
     }
@@ -348,15 +364,21 @@ static u64 open_menu(u64 id, u64 mode, u64 c, u64 d) {
         clean_camp_frame=0;
     }
     campaign_handback();
-    standalone = opening && id == 1;
-    from_title = standalone && opening == 2;
-    opening = 0;
     active_list = 0;
     page = STOCK;
     return orig_open(id, mode, c, d);
 }
+#ifdef _WIN32
+#include "title_dialog.inc"
+#elif defined(SETTINGS_TEST)
+static void title_dialog(void);
+#else
+static void title_dialog(void) { abort(); }
+#endif
+
 static u64 title(u64 a, u64 b, u64 c, u64 d) {
     static int held, held_a, art_held;
+    if (from_title) return 0;
     unsigned buttons=menu_buttons();
     /* R3 alone (XInput right thumb, 0x0080) or F7 on the title's list cycles the title screen; the screens layout
      * shows it at once (logo.c draw_layout), the per-screen aliases at the next title load */
@@ -369,23 +391,22 @@ static u64 title(u64 a, u64 b, u64 c, u64 d) {
     int press = key && !held;
     held = key;
     int menu_up = !rd8(data_at(0x9006b0)) && !rd32(data_at(0xb1d5ec)) && rd64(data_at(0xb1d5d8));
-    /* NEW GAME / LOAD / BACK / CHEATS.  The native menu has no artwork for a fourth row, so raise its row
-     * count to 4 (the game's own up/down then wraps 0..3), keep the last row's highlight frame for the new cursor position, and
-     * answer a confirm (A) on row 3 by opening this menu exactly as F2 / RB do. */
-    int cheats = 0;
-    if (menu_up) {
-        uintptr_t cursor_p = data_at(0xb1d5e4), count_p = data_at(0xb1d5f0), rows = data_at(0x5b8620);
-        if (rd32(count_p) == 3) {
-            wr32(count_p, 4);
-            wr8(rows + 3, 0x12);   /* theatre-variant row index -> THEATER's frame */
-            wr8(rows + 7, 0x04);   /* no-theatre row index -> BACK's frame */
-        }
-        cheats = rd32(cursor_p) == 3 && (buttons & 0x1000) && !held_a;
-    }
+    if (menu_up && rd32(data_at(0xb1d5f0)) == 3)
+        wr32(data_at(0xb1d5f0), 4);
+    int picked = menu_up && rd32(data_at(0xb1d5e4)) == 3 && (buttons & 0x1000) && !held_a;
     held_a = (buttons & 0x1000) != 0;
-    if ((press && menu_up) || cheats) {
-        opening = 2;
-        call4(0x2e4950, 1, 0, 0, 0);
+    if ((press && menu_up) || picked) {
+        /* No field or save-point widgets are required at New Game / Load. */
+        from_title = standalone = 1;
+        active_list = 0;
+        feedback = NULL;
+        enter(HOME, 0);
+        title_dialog();
+        page = STOCK;
+        from_title = standalone = 0;
+        feedback = NULL;
+        held_a = (menu_buttons() & 0x1000) != 0;
+        held = (menu_buttons() & 0x200) || menu_key(1);
         return 0;
     }
     return orig_title(a, b, c, d);
@@ -423,6 +444,10 @@ static u64 tutorial(u64 args, u64 b, u64 c, u64 d) {
 void settings_plan(void) {
     if (memcmp(rmc_site(0x321fba), "\xba\x04\x00\x00\x00", 5))
         rmc_fail("Steam save list capacity mismatch");
+    /* Both highlight tables are read-only after the startup transaction. */
+    unsigned char *frames = rmc_site(0x5b8620);
+    rmc_write_ptr(frames + 3, frames + 2, 1);
+    rmc_write_ptr(frames + 7, frames + 6, 1);
     rmc_hook(0x2eb490, build, (void **)&orig_build);
     rmc_hook(0x2eb620, help_update, (void **)&orig_help);
     rmc_hook(0x2f9440, input, (void **)&orig_input);

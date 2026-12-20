@@ -98,7 +98,7 @@ test: check-cheats
 .PHONY: check-cheats
 
 $(BUILD)/settings-test: settings_test.c settings.c names.c config.c config_fields.inc settings.h campaign.h look.h | $(BUILD)
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror settings_test.c names.c config.c -o $@
+	$(CC) $(EDITION_FLAGS) -std=gnu11 -O2 -Wall -Wextra -Werror settings_test.c names.c config.c -o $@
 $(BUILD)/logo-test: logo_test.c logo.c config.h settings.h | $(BUILD)
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror logo_test.c -o $@
 check-settings: $(BUILD)/settings-test $(BUILD)/logo-test

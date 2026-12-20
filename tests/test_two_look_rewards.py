@@ -1,9 +1,12 @@
 import runpy
+import sys
 import struct
 import unittest
 from pathlib import Path
 
-builder = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'tools/build-two-look-edition.py'))
+tools = Path(__file__).resolve().parents[1] / 'tools'
+sys.path.insert(0, str(tools))
+builder = runpy.run_path(str(tools / 'build-two-look-edition.py'))
 
 
 class RewardTest(unittest.TestCase):

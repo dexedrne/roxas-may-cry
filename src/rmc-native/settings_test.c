@@ -1,4 +1,5 @@
 #include <assert.h>
+#define SETTINGS_TEST
 #include "settings.c"
 
 static unsigned char menu[80], widgets[4][0x220], *slots[4], room[10], actor[0x600], status[16], enemy[16],
@@ -6,7 +7,8 @@ static unsigned char menu[80], widgets[4][0x220], *slots[4], room[10], actor[0x6
 static u64 active, ref, layout = 42;
 static u8 keys, running;
 static u32 system_id = 3, title_mode, title_cursor, title_count;
-static u8 title_rows[8];
+static const u8 title_rows[8] = {0,1,0x12,0,2,3,4,0x13};
+static int dialog_opens, planned_frames;
 static int original_rows, built_rows, opened_via_cheats;
 static void add_widget(u64 list, int row, int x, int y, u64 resource, int id, u64 desc, u64 animation) {
     assert(list == active && row == original_rows + built_rows && row < 4);
@@ -82,6 +84,8 @@ static u64 mock_level(u64 a, u64 b, u64 c, u64 d) {
 }
 unsigned char *rmc_site(unsigned id) {
     switch (id) {
+    case 0x321fba:
+        return (unsigned char *)"\xba\x04\0\0\0";
     case 0x2e4950:
         return (void *)open_menu;
     case 0x15731e:
@@ -99,7 +103,7 @@ unsigned char *rmc_site(unsigned id) {
     case 0xb1d5f0:
         return (unsigned char *)&title_count;
     case 0x5b8620:
-        return title_rows;
+        return (unsigned char *)title_rows;
     case 0xbef650:
         return (void *)&active;
     case 0xbef680:
@@ -127,6 +131,11 @@ unsigned char *rmc_site(unsigned id) {
     default:
         abort();
     }
+}
+void rmc_write_ptr(unsigned char *dst, const void *src, size_t size) {
+    assert(size == 1 && (dst == title_rows+3 || dst == title_rows+7));
+    assert(*(const u8 *)src == dst[-1]);
+    planned_frames++;
 }
 void rmc_hook(unsigned id, void *fn, void **orig) {
     (void)id;
@@ -182,6 +191,24 @@ int settings_store(const char *s, const char *k, int v) {
     rmc_config_publish(s, k, v);
     return 1;
 }
+#ifndef _WIN32
+static void title_dialog(void) {
+    ++dialog_opens;
+    assert(from_title && standalone && !active_list && page == HOME);
+    assert(title_count_rows == 3 && !strcmp(title_labels[0], "Cheats"));
+    select_row(0);
+    assert(page == CHEATS && !strcmp(title_labels[0], "Infinite HP: Off"));
+    select_row(0);
+    assert(!strcmp(title_labels[0], "Infinite HP: On"));
+    select_row(0);
+    select_row(3);
+    assert(page == MULTIPLIERS && !strcmp(title_labels[0], "EXP x1"));
+    select_row(-2);
+    assert(page == CHEATS);
+    select_row(-2);
+    assert(page == HOME);
+}
+#endif
 static void menu_path(void) {
     active = (u64)menu;
     wr64(active + 0x28, (u64)slots);
@@ -200,16 +227,34 @@ static void menu_path(void) {
     assert(rmc_int("display","title_screen")==1);
     rmc_config_publish("display","title_screen",0);
     buttons=0; stores=0;
+    settings_plan();
+    assert(planned_frames == 2);
+    title_count = 3;
     keys = 1;
-    original_rows = 2;
     title(0, 0, 0, 0);
-    assert(standalone && from_title && page == HOME && built_rows == 2);
-    assert(rd16(active+4)==3);
-    select_row(0);
-    assert(page==CHEATS);
-    assert(requested == -1);
+    title(0, 0, 0, 0);
+    assert(dialog_opens == 1 && title_count == 4);
+    keys = 0;
+    title(0, 0, 0, 0);
+    buttons = 0x200;
+    title(0, 0, 0, 0);
+    assert(dialog_opens == 2);
+    title_cursor = 3;
+    buttons = 0x1000;
+    title(0, 0, 0, 0);
+    title(0, 0, 0, 0);
+    assert(dialog_opens == 3 && !opened_via_cheats && !from_title && !standalone && page == STOCK);
+    title_cursor = buttons = stores = 0;
+    original_rows = 2;
     assert(open_menu(1, 0, 0, 0) == 7 && !standalone && !from_title && page == STOCK && stock_rows == 2);
     assert(select_row(3) == -1 && page == HOME);
+    if (RMC_TWO_LOOKS) {
+        select_row(0);
+        assert(page == CHARACTER && rd16(active+4) == 3);
+        select_row(1);
+        assert(requested == 1);
+        return;
+    }
     point = 0;
     original_rows = 3;
     assert(open_menu(1, 0, 0, 0) == 7 && page == STOCK && built_rows == 1);
@@ -330,23 +375,6 @@ static void menu_path(void) {
         buttons = 0; title(0, 0, 0, 0); buttons = 0x80; title(0, 0, 0, 0);
         assert(rmc_int("display", "title_screen") == want % 3);
     }
-    /* Row 3 opens the settings menu like F2/RB; the row count is raised to 4. */
-    title_cursor = 3;
-    title_count = 3;
-    title_rows[3] = title_rows[7] = 0;
-    buttons = 0;
-    title(0, 0, 0, 0);                        /* raises the count and keeps the last row's highlight frame */
-    assert(title_count == 4 && title_rows[3] == 0x12 && title_rows[7] == 0x04);
-    active = (u64)menu;                       /* the menu mock the open path draws through */
-    wr64(active + 0x28, (u64)slots);
-    original_rows = 2;                        /* two native rows: the two mod rows fill the widget list */
-    opened_via_cheats = 0;
-    buttons = 0x1000;
-    title(0, 0, 0, 0);                        /* A on row 3 -> native_open(1, 0) -> HOME */
-    assert(opened_via_cheats == 1 && standalone && from_title && page == HOME);
-    title_cursor = 0;
-    title_count = 0;
-    active = 1;                               /* back to the title-menu mock for the checks below */
     {
         enter(DISPLAY, 0);
         menu_encode(expect, "Axel Won't Cry");
@@ -400,6 +428,7 @@ static void test_names(void) {
     assert(!memcmp(p, label, 6));
 }
 static void test_tutorial(void) {
+    rmc_config_publish("gameplay", "tutorial_fight", 0);
     u32 args[] = {1, 0, 130};
     orig_tutorial = mock_tutorial;
     wr16((u64)room, 0x312);
@@ -442,5 +471,6 @@ int main(void) {
     test_camp_draw();
     puts("Native settings routes, field and save-point pickers, persistence errors, message control codes and tutorial HP "
          "passed");
-    puts("Axel: the Character page's fourth row, its Keyblade / Chakrams switch, the title artwork rule and the name in texts passed");
+    if (!RMC_TWO_LOOKS) puts("Axel: the Character page's fourth row, its Keyblade / Chakrams switch, the title artwork rule and the name in texts passed");
+    return 0;
 }

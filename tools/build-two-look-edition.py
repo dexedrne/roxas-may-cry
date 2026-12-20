@@ -9,6 +9,8 @@ from shutil import copyfileobj
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from text import reword
+
 
 BASE_SHA256 = "6258924899f6b6ebb8e4a1baf774e9b89eb1e8a5d443d59b6a9032cc2a990739"
 REMOVED_LOOKS = re.compile(r"/looks/(axel|roxas-hd|xion-hooded)/", re.IGNORECASE)
@@ -105,6 +107,11 @@ def build(base, dll, output):
         pending = Path(workspace) / "release.zip"
         with ZipFile(base) as original, ZipFile(pending, "w", ZIP_DEFLATED, compresslevel=6) as target:
             new_manifest, expected = manifest(original.read("mod.yml").decode("utf-8"))
+            # Chakram Charm still named Chicken Little and the Axel hint repeated its last line.
+            replacements["msg/us/sys.bar"] = reword(original.read("msg/us/sys.bar"), [
+                (15227, "673944080e863358174f1844f05e4f1bf791287995c333b93519533d2d3c425d", 68, 14, "2eb19ea5"),
+                (17819, "23ff09cec11519ee84ac8e9faabd2edfadffd4d8cc38c38773f36bd3cd44ce10", 58, 17, ""),
+            ])
             for name, rule in REWARDS.items():
                 replacements[name] = update_rewards(original.read(name), *rule)
             members = {info.filename for info in original.infolist() if retained(info.filename)}
