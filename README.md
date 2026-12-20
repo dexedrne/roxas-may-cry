@@ -8,6 +8,10 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 **[Download Roxas May Cry 1.3.0](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.0.zip)** (544 MiB). [GitHub release, mirror and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.0)
 
+**1.3.0 startup fix** — [Download the 927e2 overlay](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.0/RMC-927e2-overlay.zip). Import it as a second ZIP, place it above 1.3.0 and enable only those two mods. Rebuild if the initialization popup appeared or Cheats and Change Character were missing.
+
+**[1.3.1 Preview 1](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.1-preview.1)** includes the startup fix and experimental Drive rewards. Enable this full ZIP alone. Yen Sid's Tower adds Final Arcana alongside Light & Dark and Dual Shot. The second Twilight Town visit gives Bladeless, The End and Magic Hour in place of a duplicate Light & Dark. Completed events do not replay. Back up saves before testing.
+
 ## playable looks
 
 | Look | Campaign moveset |

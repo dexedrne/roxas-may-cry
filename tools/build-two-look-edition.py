@@ -1,8 +1,10 @@
 """Repack the published Roxas May Cry 1.2.9 archive as the two-look edition."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
+import struct
 from shutil import copyfileobj
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -25,7 +27,7 @@ def retained(name):
 def manifest(source):
     _, rules = source.split("assets:\n", 1)
     result = ['title: Roxas May Cry\ngame: kh2\n',
-              'description: "Version 1.3.0. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
+              'description: "Version 1.3.1-preview.1. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
               'Both looks share Roxas\'s moveset. Critical and Less Than Nothing."\nassets:\n']
     expected = set()
     end = 0
@@ -42,6 +44,45 @@ def manifest(source):
     return "".join(result), expected
 
 
+# Event number, program offset, reward list offset, original and new treasure IDs.
+# Keep Light & Dark and Dual Shot at the tower. Give Bladeless on the return visit.
+REWARDS = {
+    "ard/us/tt28.ard": (2, 0x778, 0x7a8, (304, 543, 610), (304, 543, 610, 611)),
+    "ard/us/tt08.ard": (0x74, 0x1de8, 0x1e1c, (265, 543), (265, 262, 612, 613)),
+}
+
+
+def update_rewards(data, event, program, award, old, new):
+    # The base ZIP is hash-pinned. Check the event and AreaSettings before growing them.
+    buf = bytearray(data)
+    def read(fmt, at):
+        return struct.unpack_from("<" + fmt, buf, at)
+    def grow(at, extra):
+        struct.pack_into("<I", buf, at, read("I", at)[0] + extra)
+    number, size = read("HH", program)
+    if (number != event or read("HH", program + 12) != (12, 13)
+            or read("HH" + "I"*len(old), award) != (6, len(old), *old)):
+        raise ValueError("unexpected Twilight Town event")
+    delta = 4 * (len(new) - len(old))
+    struct.pack_into("<H", buf, program + 2, size + delta)
+    struct.pack_into("<H", buf, program + 14, 13 + delta // 4)
+    for pos in range(16, 16 + 16 * read("I", 4)[0], 16):
+        tag, offset, length = read("4sII", pos + 4)
+        if tag == b"evt\0" and offset <= program < offset + length:
+            end = offset + length
+            grow(pos + 12, delta)
+            break
+    else:
+        raise ValueError("missing event member")
+    # Preserve the alignment of every later BAR member.
+    for pos in range(16, 16 + 16 * read("I", 4)[0], 16):
+        if end <= read("I", pos + 8)[0] < len(data):
+            grow(pos + 8, 16)
+    buf[end:end] = bytes(16 - delta)
+    buf[award:award+4+4*len(old)] = struct.pack("<HH4I", 6, 4, *new)
+    return buf
+
+
 def build(base, dll, output):
     with base.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != BASE_SHA256:
@@ -49,12 +90,23 @@ def build(base, dll, output):
     binary = dll.read_bytes()
     if not binary.startswith(b"MZ"):
         raise ValueError("expected the native Windows DLL built with RMC_TWO_LOOKS=1")
+    # The native plugin already applies these patches. Shipping the old DLLs breaks startup.
+    root = Path(__file__).resolve().parents[1]
+    pins = json.loads((root / "standalone/stage2/native.json").read_text())
+    replacements = {DLL: binary}
+    for name in ("dll/KH2Moose.dll", "dll/KH2Tweaks_Refactor.dll", "dll/NeverlandFly.dll"):
+        data = (root / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != pins[name]:
+            raise ValueError(f"unexpected compatibility DLL: {name}")
+        replacements[name] = data
     if output.exists():
         raise ValueError("choose a new output ZIP")
     with TemporaryDirectory(dir=output.parent) as workspace:
         pending = Path(workspace) / "release.zip"
         with ZipFile(base) as original, ZipFile(pending, "w", ZIP_DEFLATED, compresslevel=6) as target:
             new_manifest, expected = manifest(original.read("mod.yml").decode("utf-8"))
+            for name, rule in REWARDS.items():
+                replacements[name] = update_rewards(original.read(name), *rule)
             members = {info.filename for info in original.infolist() if retained(info.filename)}
             if expected != members - {"mod.yml", "icon.png", "preview.png"}:
                 raise ValueError("filtered archive and OpenKH manifest disagree")
@@ -64,8 +116,8 @@ def build(base, dll, output):
                     continue
                 if name == "mod.yml":
                     target.writestr(name, new_manifest)
-                elif name == DLL:
-                    target.writestr(name, binary)
+                elif name in replacements:
+                    target.writestr(name, replacements[name])
                 else:
                     with original.open(info) as src, target.open(name, "w") as dst:
                         copyfileobj(src, dst)
