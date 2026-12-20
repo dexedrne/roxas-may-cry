@@ -27,7 +27,7 @@ def retained(name):
 def manifest(source):
     _, rules = source.split("assets:\n", 1)
     result = ['title: Roxas May Cry\ngame: kh2\n',
-              'description: "Version 1.3.1-preview.1. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
+              'description: "Version 1.3.1. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
               'Both looks share Roxas\'s moveset. Critical and Less Than Nothing."\nassets:\n']
     expected = set()
     end = 0
