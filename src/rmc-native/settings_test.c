@@ -451,8 +451,15 @@ static void test_riku_hp(void) {
     wr16((u64)enemy + 4, 300);
     wr16((u64)level, 142);
     check_riku_hp(0x1206, 0xab, 130, 426);
+    check_riku_hp(0x1104, 0x42, 130, 426);
+    check_riku_hp(0x1104, 0x55, 130, 426);
     rmc_config_publish("gameplay", "tutorial_fight", 0);
     check_riku_hp(0x1206, 0xab, 130, 426);
+    check_riku_hp(0x1104, 0x42, 130, 426);
+    check_riku_hp(0x1104, 0x55, 130, 426);
+    check_riku_hp(0x1104, 0x19, 130, 2);
+    check_riku_hp(0x1104, 0x42, 131, 2);
+    check_riku_hp(0x1106, 0x42, 130, 2);
     check_riku_hp(0x1206, 0xab, 131, 2);
     check_riku_hp(0x1206, 0xac, 130, 2);
     check_riku_hp(0x1106, 0xab, 130, 2);
@@ -481,7 +488,7 @@ int main(void) {
     test_names();
     test_riku_hp();
     test_camp_draw();
-    puts("Native settings routes, field and save-point pickers, persistence errors, message control codes and Riku HP (intro and Olympus) "
+    puts("Native settings routes, field and save-point pickers, persistence errors, message control codes and Riku HP (intro, Olympus and Hollow Bastion) "
          "passed");
     if (!RMC_TWO_LOOKS) puts("Axel: the Character page's fourth row, its Keyblade / Chakrams switch, the title artwork rule and the name in texts passed");
     return 0;

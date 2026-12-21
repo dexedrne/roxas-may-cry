@@ -6,7 +6,9 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 ## download
 
-**[Download Roxas May Cry 1.3.4](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.4.zip)** (543 MiB). [GitHub mirror, release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.4)
+**[Download Roxas May Cry 1.3.5-preview.1](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.5-preview.1/roxasmaycry-1.3.5-preview.1.zip)** · [Release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.5-preview.1)
+
+**Hollow Bastion** — Riku now starts with 300 base HP scaled to the battle level in both variants of the fight. The Tutorial HP option still applies only to the opening duel. To test the change, load a save from before the Hollow Bastion fight.
 
 **Air combos at 30 FPS** — Base form attacks now connect with the hanging cargo in Port Royal in our replay tests. The middle hit can still miss some moving enemies. You can keep your current save and frame rate.
 
@@ -14,9 +16,9 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 This full ZIP includes the 927e2 startup fix. Yen Sid's Tower grants Light & Dark, Dual Shot and Final Arcana. The second Twilight Town visit gives Bladeless, The End and Magic Hour in place of a duplicate Light & Dark. These rewards apply when you reach the event. They do not apply retroactively to existing saves.
 
-**Missing a Limit after collecting its item?** In 1.3.4, load your existing save and return to normal field control outside a Drive Form. Enter Light & Dark and check Limits. The game restores missing abilities for owned Limit items. Save to a separate slot.
+**Missing a Limit after collecting its item?** Load your existing save and return to normal field control outside a Drive Form. Enter Light & Dark and check Limits. The game restores missing abilities for owned Limit items. Save to a separate slot.
 
-**Already have 1.3.1, 1.3.2 or 1.3.3?** Back up your saves. Import the [2.04 MiB upgrade](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.4/RMC-1.3.4-upgrade.zip) in OpenKH and place it above your full mod. Enable only those two entries. Disable earlier upgrades and the air combo test patch, then select **Build and Run**. This installs the same game files as the full 1.3.4 ZIP.
+This preview includes the full mod. To go back to the stable build, disable this preview, enable [1.3.4](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.4) alone and rebuild.
 
 At New Game / Load, press **F2** or **RB/R1** to open the new Windows settings dialog. The in-game settings menu and save-point character picker are still available. The Chakram Charm description now names Axel.
 
@@ -33,7 +35,7 @@ For Xion’s own ground and aerial combos or Axel’s chakrams, play the Friends
 
 ## install
 
-Import `roxasmaycry-1.3.4.zip` as a local ZIP in OpenKH Mods Manager, select KH2 PC, enable Roxas May Cry, then build and launch with Panacea enabled. Disable older entries, all separate overlays, NMC and Friends May Cry. Enable 1.3.4 alone. Back up your saves before switching builds.
+Back up your saves. Import `roxasmaycry-1.3.5-preview.1.zip` as a local ZIP in OpenKH Mods Manager. Select KH2 PC and enable Panacea. Enable only **Roxas May Cry 1.3.5-preview.1** and disable older builds, patches, NMC and Friends May Cry. Select **Build and Run**.
 
 You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 
@@ -49,17 +51,17 @@ You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 - postgame: the Cavern of Remembrance, the Absent Silhouettes, the data fights and Mushroom XIII.
 - menu, pause screen, HUD and save point fixes for every look.
 
-## build 1.3.4
+## build 1.3.5-preview.1
 
 Build the native DLL against your supported Steam executable, then repack the published 1.2.9 ZIP. The packager verifies the base archive hash and checks the OpenKH manifest against the retained files.
 
 ```sh
 make -C src/rmc-native RMC_TWO_LOOKS=1 SOURCE_DATE_EPOCH=1796075000 KH_EXE=/path/to/kh2fm.exe all test
 python3 tools/build-two-look-edition.py roxasmaycry-1.2.9.zip \
-  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.4.zip
+  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.5-preview.1.zip
 ```
 
-The link timestamp above reproduces the shipped DLL byte for byte. Tests covered Riku’s HP in both encounters and switching looks. In four 30 FPS desktop replays at Port Royal, the cargo reacted to the first three aerial swings in every run. The 60 FPS control kept the same hit timing. OpenKH built all 6,395 PC targets from the 1.3.4 ZIP, and each matched its source. Wine loaded the DLL and resolved both Panacea exports. A live Steam gameplay pass is still pending. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
+The fixed link timestamp makes the DLL reproducible. The Hollow Bastion tests cover both encounter variants and check that the tutorial option, Olympus and other rooms keep their existing behavior. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
 
 ## credits
 

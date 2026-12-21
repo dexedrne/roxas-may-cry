@@ -422,10 +422,11 @@ static u64 riku_hp(u64 args, u64 b, u64 c, u64 d) {
     u64 actor = 0;
     u64 place = data_at(0x717008);
     u16 room = rd16(place), battle = rd16(place + 6);
-    // HE18_MS108 reuses the opening duel's 1-HP Riku, regardless of the Tutorial HP setting.
+    // HE18_MS108 and HB17_MS405 reuse the opening duel's 1-HP Riku.
     int olympus = room == 0x1206 && battle == 0xab;
+    int hollow_bastion = room == 0x1104 && (battle == 0x42 || battle == 0x55);
     int intro = room == 0x0312 && battle == 0x1301 && rmc_int("gameplay", "tutorial_fight");
-    if ((olympus || intro) && rd32(args + 8) == 130) {
+    if ((olympus || hollow_bastion || intro) && rd32(args + 8) == 130) {
         u64 ref = call4(0x4ad270, rd32(args), 0, 0, 0);
         if (ref)
             actor = call4(0x4ad270, rd32(ref + 4), 0, 0, 0);
