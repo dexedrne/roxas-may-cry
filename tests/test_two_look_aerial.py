@@ -1,4 +1,4 @@
-"""Verify the base air combo timing without game assets."""
+"""Verify air combo timing without game assets."""
 from pathlib import Path
 import runpy
 import struct
@@ -28,3 +28,20 @@ class AerialTest(unittest.TestCase):
         self.assertEqual(result, data)
         with self.assertRaises(ValueError):
             update(result)
+
+    def test_drive_forms_use_their_own_contact_times(self):
+        for form, finisher, ends in [('KH1F', b'Over', (6, 10, 18)), ('MAGF', b'AirF', (1, 4, 22))]:
+            with self.subTest(form=form):
+                bank = 'obj/P_EX100_' + form + '.mset'
+                data = bytearray(16 + 733 * 16)
+                event = struct.pack('<hhBBhh', 0, -1, 10, 2, 156, 27)
+                start = len(data)
+                for slot, tag in [(724, b'Air1'), (728, b'Air2'), (732, finisher)]:
+                    struct.pack_into('<I4sII', data, 16 + slot * 16, 17, tag, len(data), len(event))
+                    data.extend(event)
+                result = update(bytes(data), bank)
+                for i, end in enumerate(ends):
+                    struct.pack_into('<h', data, start + i * len(event) + 2, end)
+                self.assertEqual(result, data)
+                with self.assertRaises(ValueError):
+                    update(result, bank)

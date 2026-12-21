@@ -6,7 +6,11 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 ## download
 
-**[Download Roxas May Cry 1.3.5-preview.1](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.5-preview.1/roxasmaycry-1.3.5-preview.1.zip)** · [Release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.5-preview.1)
+**[Download Roxas May Cry 1.3.5-preview.2](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.5-preview.2/roxasmaycry-1.3.5-preview.2.zip)** · [Release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.5-preview.2)
+
+**Zexion in the Land of Dragons** — This preview bypasses the victory cutscene and reward popup after the fight. It grants Book of Shadows automatically and returns you to the Throne Room save point. Save in a new slot, then choose **World Map**. This workaround passed desktop replays with simulated wins. Live Windows Steam confirmation is pending.
+
+**Drive Forms** — Light & Dark and Bladeless have updated aerial attack timing. Both landed their opening attacks in the 30 FPS Soldier tests. Hit counts can vary, and Bladeless used a different finisher in one replay.
 
 **Hollow Bastion** — Riku now starts with 300 base HP scaled to the battle level in both variants of the fight. The Tutorial HP option still applies only to the opening duel. To test the change, load a save from before the Hollow Bastion fight.
 
@@ -35,7 +39,7 @@ For Xion’s own ground and aerial combos or Axel’s chakrams, play the Friends
 
 ## install
 
-Back up your saves. Import `roxasmaycry-1.3.5-preview.1.zip` as a local ZIP in OpenKH Mods Manager. Select KH2 PC and enable Panacea. Enable only **Roxas May Cry 1.3.5-preview.1** and disable older builds, patches, NMC and Friends May Cry. Select **Build and Run**.
+Back up your saves. Import `roxasmaycry-1.3.5-preview.2.zip` as a local ZIP in OpenKH Mods Manager. Select KH2 PC and enable Panacea. Enable only **Roxas May Cry 1.3.5-preview.2** and disable older builds, patches, NMC and Friends May Cry. Select **Build and Run**.
 
 You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 
@@ -51,14 +55,14 @@ You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 - postgame: the Cavern of Remembrance, the Absent Silhouettes, the data fights and Mushroom XIII.
 - menu, pause screen, HUD and save point fixes for every look.
 
-## build 1.3.5-preview.1
+## build 1.3.5-preview.2
 
 Build the native DLL against your supported Steam executable, then repack the published 1.2.9 ZIP. The packager verifies the base archive hash and checks the OpenKH manifest against the retained files.
 
 ```sh
 make -C src/rmc-native RMC_TWO_LOOKS=1 SOURCE_DATE_EPOCH=1796075000 KH_EXE=/path/to/kh2fm.exe all test
 python3 tools/build-two-look-edition.py roxasmaycry-1.2.9.zip \
-  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.5-preview.1.zip
+  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.5-preview.2.zip
 ```
 
 The fixed link timestamp makes the DLL reproducible. The Hollow Bastion tests cover both encounter variants and check that the tutorial option, Olympus and other rooms keep their existing behavior. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)

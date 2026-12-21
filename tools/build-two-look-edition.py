@@ -28,8 +28,8 @@ def retained(name):
 
 def manifest(source):
     _, rules = source.split("assets:\n", 1)
-    result = ['title: Roxas May Cry 1.3.5-preview.1\ngame: kh2\n',
-              'description: "Version 1.3.5-preview.1. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
+    result = ['title: Roxas May Cry 1.3.5-preview.2\ngame: kh2\n',
+              'description: "Version 1.3.5-preview.2. Play Roxas\'s campaign as Roxas or unhooded KH3 Xion. '
               'Both looks share Roxas\'s moveset. Critical and Less Than Nothing."\nassets:\n']
     expected = set()
     end = 0
@@ -85,19 +85,60 @@ def update_rewards(data, event, program, award, old, new):
     return buf
 
 
-def update_aerial_contacts(data):
-    # Stop contact 156 two motion ticks before each weapon hit starts in W_EX010.
-    # The second finisher (736) shares the same motion data as 732.
+# First damaging contact in each motion. Base finishers 732 and 736 share data.
+AERIAL_CONTACTS = {
+    "obj/P_EX100.mset": ((724, b"Air1", 14), (728, b"Air2", 12), (732, b"AFn1", 16), (768, b"Spir", 8)),
+    "obj/P_EX100_KH1F.mset": ((724, b"Air1", 8), (728, b"Air2", 12), (732, b"Over", 20)),
+    "obj/P_EX100_MAGF.mset": ((724, b"Air1", 3), (728, b"Air2", 6), (732, b"AirF", 24)),
+}
+
+
+def update_aerial_contacts(data, bank="obj/P_EX100.mset"):
+    # End the non-damaging contact two motion ticks before the first hit.
     buf = bytearray(data)
     contact = struct.pack("<hhBBhh", 0, -1, 10, 2, 156, 27)
-    for slot, name, first_hit in ((724, b"Air1", 14), (728, b"Air2", 12),
-                                  (732, b"AFn1", 16), (768, b"Spir", 8)):
+    for slot, name, first_hit in AERIAL_CONTACTS[bank]:
         kind, tag, offset, size = struct.unpack_from("<I4sII", data, 16 + 16 * slot)
         if (kind != 17 or tag != name or offset + size > len(data)
                 or data.count(contact, offset, offset + size) != 1):
             raise ValueError(f"unexpected aerial contact in motion {slot}")
         pos = data.index(contact, offset, offset + size)
         struct.pack_into("<h", buf, pos + 2, first_hit - 2)
+    return buf
+
+
+def zexion_victory(data):
+    # The pinned MU13 battle program awards treasure 546 and sets flag 0x2022.
+    # Remove only the result scene command. Leave the intro and replay programs alone.
+    entry = 0x60
+    kind, tag, start, size = struct.unpack_from("<I4sII", data, entry)
+    if (kind, tag, start, size) != (13, b"evt\0", 0x4b4, 0x168) or start + size > len(data):
+        raise ValueError("unexpected MU13 event table")
+    scene = start + 24
+    if (struct.unpack_from("<HH", data, start) != (0x4f, 60)
+            or struct.unpack_from("<6H", data, start + 12) != (12, 11, 16, 0xffff, 2, 0x2022)
+            or struct.unpack_from("<HH4sHHI", data, scene) != (0, 3, b"726\0", 6, 1, 546)):
+        raise ValueError("unexpected Zexion victory script")
+    buf = bytearray(data)
+    struct.pack_into("<H", buf, start + 2, 52)  # program bytes
+    struct.pack_into("<H", buf, start + 14, 9)  # AreaSettings words
+    struct.pack_into("<I", buf, entry + 12, size - 8)
+    # Keep all following BAR members at their original offsets.
+    buf[scene:start + size] = data[scene + 8:start + size] + bytes(8)
+    return buf
+
+
+def palace_return(data):
+    # MU11 applies the second story flag before jumping. Use the save entrance
+    # in the cleared palace so the player can save before leaving the world.
+    program = 0x8c0
+    jump = program + 28
+    if (struct.unpack_from("<12H4s", data, program) !=
+            (11, 56, 12, 10, 0, 0xffff, 2, 0x2023, 5, 2, 0, 2, b"216\0")
+            or struct.unpack_from("<8H", data, jump) != (1, 0, 4, 8, 0, 0, 0, 0xffff)):
+        raise ValueError("unexpected MU11 completion script")
+    buf = bytearray(data)
+    struct.pack_into("<6H", buf, jump + 4, 1, 8, 11, 99, 0, 1)
     return buf
 
 
@@ -128,8 +169,10 @@ def build(base, dll, output):
                 (15227, "673944080e863358174f1844f05e4f1bf791287995c333b93519533d2d3c425d", 68, 14, "2eb19ea5"),
                 (17819, "23ff09cec11519ee84ac8e9faabd2edfadffd4d8cc38c38773f36bd3cd44ce10", 58, 17, ""),
             ])
-            moves = "obj/P_EX100.mset"
-            replacements[moves] = update_aerial_contacts(original.read(moves))
+            for bank in AERIAL_CONTACTS:
+                replacements[bank] = update_aerial_contacts(original.read(bank), bank)
+            replacements["ard/us/mu13.ard"] = zexion_victory(original.read("ard/us/mu13.ard"))
+            replacements["ard/us/mu11.ard"] = palace_return(original.read("ard/us/mu11.ard"))
             for name, rule in REWARDS.items():
                 replacements[name] = update_rewards(original.read(name), *rule)
             members = {info.filename for info in original.infolist() if retained(info.filename)}
