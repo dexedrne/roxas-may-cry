@@ -6,9 +6,11 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 
 ## download
 
-**[Download Roxas May Cry 1.3.5-preview.2](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.5-preview.2/roxasmaycry-1.3.5-preview.2.zip)** · [Release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.5-preview.2)
+**[Download Roxas May Cry 1.3.5 (543 MiB)](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.5.zip)** · [GitHub mirror](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.5/roxasmaycry-1.3.5.zip) · [Release notes and SHA-256](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.5)
 
-**Zexion in the Land of Dragons** — This preview bypasses the victory cutscene and reward popup after the fight. It grants Book of Shadows automatically and returns you to the Throne Room save point. Save in a new slot, then choose **World Map**. This workaround passed desktop replays with simulated wins. Live Windows Steam confirmation is pending.
+If you already have **1.3.5-preview.2**, you have the same game files. No reinstall is needed.
+
+**Zexion in the Land of Dragons** — The Windows Steam player who reported the crash beat Zexion and received Book of Shadows on the tested build. This workaround skips the victory scene and reward popup, grants the recipe automatically and returns you to the Throne Room save point. Keep your pre-fight save. Save in a **new slot**, then choose **World Map**.
 
 **Drive Forms** — Light & Dark and Bladeless have updated aerial attack timing. Both landed their opening attacks in the 30 FPS Soldier tests. Hit counts can vary, and Bladeless used a different finisher in one replay.
 
@@ -21,8 +23,6 @@ Play Roxas’s Kingdom Hearts II Final Mix campaign as **Roxas** or **unhooded K
 This full ZIP includes the 927e2 startup fix. Yen Sid's Tower grants Light & Dark, Dual Shot and Final Arcana. The second Twilight Town visit gives Bladeless, The End and Magic Hour in place of a duplicate Light & Dark. These rewards apply when you reach the event. They do not apply retroactively to existing saves.
 
 **Missing a Limit after collecting its item?** Load your existing save and return to normal field control outside a Drive Form. Enter Light & Dark and check Limits. The game restores missing abilities for owned Limit items. Save to a separate slot.
-
-This preview includes the full mod. To go back to the stable build, disable this preview, enable [1.3.4](https://github.com/dexedrne/roxas-may-cry/releases/tag/v1.3.4) alone and rebuild.
 
 At New Game / Load, press **F2** or **RB/R1** to open the new Windows settings dialog. The in-game settings menu and save-point character picker are still available. The Chakram Charm description now names Axel.
 
@@ -39,15 +39,18 @@ For Xion’s own ground and aerial combos or Axel’s chakrams, play the Friends
 
 ## install
 
-Back up your saves. Import `roxasmaycry-1.3.5-preview.2.zip` as a local ZIP in OpenKH Mods Manager. Select KH2 PC and enable Panacea. Enable only **Roxas May Cry 1.3.5-preview.2** and disable older builds, patches, NMC and Friends May Cry. Select **Build and Run**.
+You need the Steam KH 1.5+2.5 collection and OpenKH. Back up your saves. Select KH2 PC and enable Panacea in OpenKH Mods Manager. Choose one option.
 
-You need the Steam KH 1.5+2.5 collection. The zip has everything else.
+- **Full install** — Import [roxasmaycry-1.3.5.zip](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.3.5.zip) as a local ZIP. Enable only **Roxas May Cry 1.3.5**. Disable older builds, test patches, upgrades, NMC and Friends May Cry.
+- **Upgrade from full 1.3.1 through 1.3.4** — Import the [5.37 MiB upgrade](https://github.com/dexedrne/roxas-may-cry/releases/download/v1.3.5/RMC-1.3.5-upgrade.zip) and place it above your full mod. Enable only those two entries.
+
+Select **Build and Run**. GitHub’s source code archives are for developers.
 
 ## what's in it
 
 - the late game, the Summit duel, the Organization encounters and the castle ascent, finished and fixed. the Betwixt reward includes Awakened and Bond of Flame.
 - holo-missions: the computer in Merlin's House runs the Day 25, Day 96 and Day 193 missions, with first clears, replays and rewards.
-- modes: Critical and Less Than Nothing. Less Than Nothing is the hardest, with no potions, no Cure and enemies that barely pause. the standard build has Beginner, Standard, Critical and Less Than Nothing.
+- modes: Critical and Less Than Nothing. Less Than Nothing is the hardest, with no potions, no Cure and enemies that barely pause.
 - look switching keeps the same movement, attacks, and equipped weapon as Roxas. Legacy hooded Xion saves open as unhooded Xion. Legacy Axel and HD Roxas saves open as Roxas. Save difficulty is retained.
 - Roxas May Cry title art and logo by dexedrne.
 - settings and cheats: infinite HP, MP and Drive, EXP and drop multipliers, names and logos. open with RB/R1 or F2 at New Game / Load, or hold L3 or Shift while opening camp.
@@ -55,14 +58,14 @@ You need the Steam KH 1.5+2.5 collection. The zip has everything else.
 - postgame: the Cavern of Remembrance, the Absent Silhouettes, the data fights and Mushroom XIII.
 - menu, pause screen, HUD and save point fixes for every look.
 
-## build 1.3.5-preview.2
+## build 1.3.5
 
-Build the native DLL against your supported Steam executable, then repack the published 1.2.9 ZIP. The packager verifies the base archive hash and checks the OpenKH manifest against the retained files.
+Build the native DLL against your supported Steam executable, then repack the published 1.2.9 ZIP. Use the freshly built DLL from `run-native-two-looks`. The copy under `dll/` belongs to an older build. The packager verifies the base archive hash and checks the OpenKH manifest against the retained files.
 
 ```sh
 make -C src/rmc-native RMC_TWO_LOOKS=1 SOURCE_DATE_EPOCH=1796075000 KH_EXE=/path/to/kh2fm.exe all test
 python3 tools/build-two-look-edition.py roxasmaycry-1.2.9.zip \
-  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.5-preview.2.zip
+  src/rmc-native/run-native-two-looks/rmc-native.dll roxasmaycry-1.3.5.zip
 ```
 
 The fixed link timestamp makes the DLL reproducible. The Hollow Bastion tests cover both encounter variants and check that the tutorial option, Olympus and other rooms keep their existing behavior. [Archive for the older 1.2.9 release](https://rmc-download.dexedrne.workers.dev/roxasmaycry-1.2.9.zip)
