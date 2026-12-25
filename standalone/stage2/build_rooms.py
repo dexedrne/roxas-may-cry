@@ -2,7 +2,7 @@
 """build_rooms.py --clean DIR --out DIR [--rooms tt01,eh02] [--report FILE]
 
 Build NMC-free opening room archives (ard/us/<room>.ard) from STOCK KH2 PC data plus the published decomposition recipes
-(/home/alex/work/nmc-decomp/patches/rooms/<room>.json, read-only).  No file, member or cache entry of the NMC copy is opened:
+(upstream/patches/rooms/<room>.json, read-only).  No file, member or cache entry of the NMC copy is opened:
   * op clean / records / stub-*  -> built exactly as the decomposition does (clean member + declarative record edits);
     the member digest must equal the recipe's pin (= the NMC member), so these members are byte-identical to NMC's.
   * op asset (type 3 BDX the decomposition copies from the NMC cache)  -> LEFT OUT.  Every `MapScript <ordinal>` command that
