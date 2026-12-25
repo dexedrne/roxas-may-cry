@@ -1,6 +1,6 @@
 # Roxas May Cry
 
-Play Kingdom Hearts II Final Mix as Roxas, or as Xion with Roxas's moves, through the late game, the ending and the postgame. A free mod for the Steam PC version.
+Play Kingdom Hearts II Final Mix as Roxas, or as Xion with Roxas's moves, through the late game, the ending and the postgame. A free mod for the Steam version.
 
 ![Roxas May Cry](docs/img/roxas-may-cry.webp)
 
@@ -42,3 +42,5 @@ i've burnt an unbelievable amount of time, money and my own health on this. it's
 ## license
 
 the code is [MIT](LICENSE). the [fonts](fonts/) use the SIL Open Font License.
+
+More Kingdom Hearts mods and tools: [vyvanse.beer/kh-mods](https://vyvanse.beer/kh-mods/)
