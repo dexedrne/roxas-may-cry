@@ -98,7 +98,7 @@ int rmc_config_load(FILE *file, char *error, size_t cap)
     double parsed[COUNT][WIDTH];
     unsigned char seen[COUNT] = {0};
     const char *section = "", *reason = "";
-    char line[1024];
+    char line[1025]; /* 1023 bytes plus optional CR and terminator */
     size_t number = 0;
     for (int i = 0; i < COUNT; i++)
         memcpy(parsed[i], fields[i].defaults, sizeof parsed[i]);
@@ -116,6 +116,10 @@ int rmc_config_load(FILE *file, char *error, size_t cap)
         }
         if (ferror(file)) { reason = "read error"; goto fail; }
         if (c == EOF && !length) break;
+        if (length == sizeof line - 1 && !(c == '\n' && line[length-1] == '\r')) {
+            reason = "line exceeds 1023 bytes";
+            goto fail;
+        }
         line[length] = 0;
         char *p = line;
         if (number == 1 && !strncmp(p, "\xef\xbb\xbf", 3)) p += 3;

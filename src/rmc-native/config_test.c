@@ -36,6 +36,18 @@ static void edit_round_trip(void)
 int main(void)
 {
     edit_round_trip();
+    /* Appending a missing option terminates the last comment with CRLF. */
+    char ini[1030] = ";\r\n;";
+    memset(ini+4, 'x', sizeof ini-4);
+    char reason[256];
+    assert(from_memory(ini, 1026, reason));
+    FILE *src = fmemopen(ini, 1026, "r"), *out = tmpfile();
+    assert(src && out && rmc_config_edit(src, out, "character", "look", 1));
+    rewind(out);
+    assert(rmc_config_load(out, reason, sizeof reason) && rmc_int("character","look")==1);
+    fclose(src);
+    fclose(out);
+    assert(!from_memory(ini, 1027, reason));
     char error[256];
     assert(rmc_config_load(NULL, error, sizeof error));
     assert(rmc_int("display","title_credit")==1);
