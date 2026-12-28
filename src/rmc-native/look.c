@@ -915,7 +915,7 @@ void look_reset(void) {
     high_scene=0;
     preference=-1;
     waiting=-1;spare_hold_until=0;memset(spare_recent,0,sizeof spare_recent);
-    finishing=0;
+    finishing=gauge_pending=0;
     save_room=-1;
     save_position_valid=0;
 }

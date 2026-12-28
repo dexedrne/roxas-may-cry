@@ -598,8 +598,10 @@ static void test_interrupted_scene(void) {
     u32 id=572;
     scene_actor(&id);
     assert(high_scene && !strcmp(field_blocked(1),"Cutscene active"));
+    finishing=gauge_pending=1;
     look_reset();  /* Loading a save can bypass the scene-end callback. */
     assert(!field_blocked(1));
+    assert(!look_reason(0));
     wr8(data_at(0x9ba8d1),1);
     assert(!strcmp(field_blocked(1),"Cutscene active"));
     free(rmc_base);
