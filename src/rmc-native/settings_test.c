@@ -39,6 +39,10 @@ static u64 native_open(u64 id, u64 mode, u64 a, u64 b) {
 static int point, appearance, requested = -1, mode, stores, fail_write;
 static unsigned char *stock_text;
 static int selected_row;
+static u64 read_cursor(u64 list,u64 a,u64 b,u64 c) {
+    (void)list; (void)a; (void)b; (void)c;
+    return selected_row;
+}
 static u64 select_cursor(u64 list,u64 row,u64 a,u64 b,u64 c) {
     (void)list; (void)a; (void)b; (void)c;
     selected_row=(int)row;
@@ -117,6 +121,7 @@ unsigned char *rmc_site(unsigned id) {
         return (void *)&layout;
     case 0x5ba580:
         return menu;
+    case 0x2f7fb0: return (void *)read_cursor;
     case 0x2f8c90: return (void *)select_cursor;
     case 0x2f8e20:
         return (void *)add_widget;
@@ -125,7 +130,6 @@ unsigned char *rmc_site(unsigned id) {
     case 0x1672c0:
     case 0x2eb740:
     case 0x2fa1d0:
-    case 0x2f7fb0:
         return (void *)stub;
     case 0x717008:
         return room;
@@ -262,6 +266,7 @@ static void menu_path(void) {
     if (RMC_TWO_LOOKS) {
         select_row(0);
         assert(page == CHARACTER && rd16(active+4) == 3);
+        selected_row=2; assert(!strcmp(hint(),"Confirm to open settings"));
         select_row(1);
         assert(requested == 1);
         hd_installed=1;
@@ -340,6 +345,12 @@ static void menu_path(void) {
     select_row(0);
     menu_encode(expect, "Settings");
     assert(page == CHARACTER && !strcmp((char *)rows[3] + 2, (char *)expect));
+    selected_row=3; assert(!strcmp(hint(),"Confirm to open settings"));
+    selected_row=2; assert(!strcmp(hint(),"Missing character pack"));
+    assert(select_row(2)==-1 && feedback && !strcmp(hint(),"Missing character pack"));
+    menu_encode(expect,"Xion (hooded) -");
+    assert(!strcmp((char *)rows[2]+2,(char *)expect));
+    selected_row=1; assert(!strcmp(hint(),"Confirm to change character"));
     axel_installed = 1;
     enter(CHARACTER, 0);
     menu_encode(expect, "Axel");

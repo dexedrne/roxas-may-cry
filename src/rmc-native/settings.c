@@ -57,6 +57,7 @@ static char title_labels[4][70];
 static u64 active_list, saved[4];
 static unsigned char rows[4][70], help[128], extra[40];
 static const char *feedback;
+static int look_feedback_row;
 static const char *const characters[] = {"Roxas", "Xion", "Xion (hooded)", "Axel"};
 static const char *const screens[] = {"Roxas May Cry", "Xion Always Cries", "Axel Won't Cry"};
 struct option {
@@ -130,7 +131,7 @@ static void draw_page(void) {
                              look_current() == 3 ? " (current)" : "");
                 else {
                     int current = look_current();
-                    snprintf(text, sizeof text, "%s%s", characters[i],
+                    snprintf(text, sizeof text, "%s%s", characters[i], !look_available(i) ? " -" :
                              (current == i || (i == 0 && current == 4)) ? " (current)" : "");
                 }
                 s = text;
@@ -153,17 +154,21 @@ static void draw_page(void) {
     }
 }
 static const char *hint(void) {
-    if (feedback)
-        return feedback;
     if (page == CHARACTER || page == ROXAS_COSTUME) {
+        int row = (int)call4(0x2f7fb0, active_list, 0, 0, 0);
+        if (page == CHARACTER) {
+            if ((RMC_TWO_LOOKS && row == 2) || (row == 3 && !look_available(3))) return "Confirm to open settings";
+            if ((row == 1 || row == 2) && !look_available(row)) return "Missing character pack";
+        } else if (row == 2) return "Confirm to go back";
         const char *why = look_reason(!standalone);
-        if (page == ROXAS_COSTUME)
-            return why ? why : "Confirm to change Roxas costume";
-        if (!why && look_current() == 3 && look_weapon_ready() &&
-            (int)call4(0x2f7fb0, active_list, 0, 0, 0) == 3)
+        if (why) return why;
+        if (feedback && row == look_feedback_row) return feedback;
+        if (page == ROXAS_COSTUME) return "Confirm to change Roxas costume";
+        if (row == 3 && look_current() == 3 && look_weapon_ready())
             return "Confirm to switch weapon: Keyblade / Chakrams";
-        return why ? why : "Confirm to change character";
+        return "Confirm to change character";
     }
+    if (feedback) return feedback;
     if (page == DISPLAY)
         return "Title screen - R3 / F7 on the title cycles";
     if (page == CHEATS || page == MULTIPLIERS)
@@ -278,6 +283,7 @@ static int select_row(int row) {
     if (row >= 4)
         return -1;
     feedback = NULL;
+    if (page == CHARACTER || page == ROXAS_COSTUME) look_feedback_row = row;
     if (page == STOCK) {
         if (row < stock_rows)
             return row;
