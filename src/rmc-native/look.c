@@ -864,6 +864,8 @@ static int update_banks(int selected) {
         if (rd64(data_at(0x2a244d8))) {busy=1;continue;}
         if ((rd32(data_at(0x2a244a8)+slot*12)&1) && (selected || dirty==2)) {
             struct scd *bank=voice(selected,id);
+            /* A missing or damaged pack must not hold the picker open forever. */
+            if (!bank) bank=voice(0,id);
             if (!bank) {busy=1;continue;}
             if (!bank_retired[slot]) {
                 call4(0x1de4a0,slot,0,0,0);

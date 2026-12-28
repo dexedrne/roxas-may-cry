@@ -280,6 +280,10 @@ static void test_voice(void) {
     bank_dirty[0]=2;assert(!update_banks(1) && stops==5 && registrations==5 && last_scd[79]==42);
     bank_dirty[0]=2;enqueue((u64)"other",0,data_at(0x3cddf0),0);
     assert(!update_banks(1) && stops==5);
+    enqueue((u64)banks[id-1],0,data_at(0x3cddf0),0);
+    bank_cache[1][id-1]=NULL;bank_dirty[0]=2;
+    assert(!update_banks(1) && !bank_dirty[0] && registrations==6 && !last_scd[79]);
+    bank_cache[1][id-1]=xion;
 }
 static void inspect_installed_bars(void) {
     for (int target=0;target<3;target++) for (size_t i=0;i<N(forms);i++) {
