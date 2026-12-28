@@ -23,6 +23,7 @@ static void edit_round_trip(void)
     rewind(c);
     assert(fread(result,1,sizeof result-1,c)>0);
     assert(strstr(result,"; old profile\r\n[Cheats]\r\ncheat_exp_mult=10\r\ncheat_exp_mult=5"));
+    assert(strstr(result,"debug_on=1\r\n[display]\r\ntitle_logo=5\r\n"));
     rewind(c);
     assert(rmc_config_load(c,error,sizeof error) && rmc_int("cheats","cheat_exp_mult")==10);
     assert(rmc_int("debug","debug_on")==1 && rmc_int("display","title_logo")==5);

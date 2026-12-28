@@ -176,6 +176,7 @@ int rmc_config_edit(FILE *src, FILE *dst, const char *section, const char *key, 
     if (!parse(fields+i, encoded, &checked)) return 0;
     char line[1026], copy[sizeof line];
     int active = 0, replaced = 0, first = 1, newline = 1;
+    const char *eol = "\n";
     long offset = ftell(src);
     if (offset < 0) return 0;
     while (fgets(line, sizeof line, src)) {
@@ -185,6 +186,7 @@ int rmc_config_edit(FILE *src, FILE *dst, const char *section, const char *key, 
         offset = next;
         newline = len && line[len-1] == '\n';
         if (!newline && !feof(src)) return 0;
+        if (newline) eol = len >= 2 && line[len-2] == '\r' ? "\r\n" : "\n";
         memcpy(copy, line, len+1);
         char *p = trim(copy + (first && !strncmp(copy,"\xef\xbb\xbf",3) ? 3 : 0));
         first = 0;
@@ -198,7 +200,7 @@ int rmc_config_edit(FILE *src, FILE *dst, const char *section, const char *key, 
             if (equals) {
                 *equals = 0;
                 if (equal(trim(p), key)) {
-                    if (fprintf(dst,"%s=%s%s",key,encoded,strstr(line,"\r\n") ? "\r\n" : newline ? "\n" : "") < 0) return 0;
+                    if (fprintf(dst,"%s=%s%s",key,encoded,newline ? eol : "") < 0) return 0;
                     replaced = 1;
                     continue;
                 }
@@ -206,7 +208,7 @@ int rmc_config_edit(FILE *src, FILE *dst, const char *section, const char *key, 
         }
         if (fputs(line,dst) == EOF) return 0;
     }
-    return !ferror(src) && (replaced || fprintf(dst,"%s[%s]\n%s=%s\n",newline ? "" : "\n",section,key,encoded) >= 0);
+    return !ferror(src) && (replaced || fprintf(dst,"%s[%s]%s%s=%s%s",newline ? "" : eol,section,eol,key,encoded,eol) >= 0);
 }
 
 void rmc_config_publish(const char *section, const char *key, int value)
