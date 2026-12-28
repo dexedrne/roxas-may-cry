@@ -184,7 +184,7 @@ static void show_help(void) {
 }
 static void enter(enum page next, int cursor) {
     page = next;
-    int count = (next == MULTIPLIERS || (next == HOME && from_title)) ? 3 : 4;
+    int count = (next == ROXAS_COSTUME || next == MULTIPLIERS || (next == HOME && from_title)) ? 3 : 4;
     if (RMC_TWO_LOOKS && next == CHARACTER) count = 3;
     if (RMC_TWO_LOOKS && next == DISPLAY) count = 2;
     if (from_title) {
@@ -270,7 +270,7 @@ static int select_row(int row) {
         enum page parent = page == ROXAS_COSTUME ? CHARACTER : page == MULTIPLIERS ? CHEATS : page == HOME || (page == CHARACTER && !standalone)     ? STOCK
                            : page == DISPLAY || page == GAMEPLAY || page == ABOUT ? MORE
                                                                                   : HOME;
-        enter(parent, 0);
+        enter(parent, parent == STOCK ? (page == CHARACTER ? stock_rows : 3) : 0);
     } else if (page == HOME || page == MORE) {
         static const enum page links[][4] = {{CHARACTER, CHEATS, CONTROLLER, MORE},
                                              {DISPLAY, GAMEPLAY, ABOUT, HOME}};

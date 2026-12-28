@@ -38,6 +38,12 @@ static u64 native_open(u64 id, u64 mode, u64 a, u64 b) {
 }
 static int point, appearance, requested = -1, mode, stores, fail_write;
 static unsigned char *stock_text;
+static int selected_row;
+static u64 select_cursor(u64 list,u64 row,u64 a,u64 b,u64 c) {
+    (void)list; (void)a; (void)b; (void)c;
+    selected_row=(int)row;
+    return 0;
+}
 static u64 stub(u64 a, u64 b, u64 c, u64 d) {
     (void)a;
     (void)b;
@@ -111,13 +117,13 @@ unsigned char *rmc_site(unsigned id) {
         return (void *)&layout;
     case 0x5ba580:
         return menu;
+    case 0x2f8c90: return (void *)select_cursor;
     case 0x2f8e20:
         return (void *)add_widget;
     case 0x2f8db0:
     case 0x166ba0:
     case 0x1672c0:
     case 0x2eb740:
-    case 0x2f8c90:
     case 0x2fa1d0:
     case 0x2f7fb0:
         return (void *)stub;
@@ -254,6 +260,10 @@ static void menu_path(void) {
         assert(page == CHARACTER && rd16(active+4) == 3);
         select_row(1);
         assert(requested == 1);
+        hd_installed=1;
+        assert(select_row(0)==-1 && page==ROXAS_COSTUME && rd16(active+4)==3);
+        assert(select_row(2)==-1 && page==CHARACTER);
+        assert(select_row(-2)==-1 && page==STOCK && selected_row==stock_rows);
         return;
     }
     point = 0;
@@ -274,7 +284,7 @@ static void menu_path(void) {
     select_row(1);
     assert(requested == 1);
     select_row(-2);
-    assert(page == STOCK && rd64((u64)widgets[2] + 0x1f8) == saved[2]);
+    assert(page == STOCK && selected_row==stock_rows && rd64((u64)widgets[2] + 0x1f8) == saved[2]);
     standalone = 1;
     point = 0;
     enter(HOME, 0);
@@ -334,14 +344,14 @@ static void menu_path(void) {
     menu_encode(expect, "Roxas");
     assert(!strcmp((char *)rows[0] + 2, (char *)expect));
     hd_installed=1;
-    assert(select_row(0)==-1 && page==ROXAS_COSTUME);
+    assert(select_row(0)==-1 && page==ROXAS_COSTUME && rd16(active+4)==3);
     assert(select_row(1)==-1 && requested==4 && appearance==4);
     menu_encode(expect, "Roxas (HD) (current)");
     assert(!strcmp((char *)rows[1] + 2, (char *)expect));
     assert(select_row(-2)==-1 && page==CHARACTER);
     menu_encode(expect, "Roxas (current)");
     assert(!strcmp((char *)rows[0] + 2, (char *)expect));
-    assert(select_row(0)==-1 && page==ROXAS_COSTUME);
+    assert(select_row(0)==-1 && page==ROXAS_COSTUME && rd16(active+4)==3);
     assert(!strcmp(hint(), "Confirm to change Roxas costume"));
     assert(select_row(0)==-1 && requested==0 && appearance==0);
     assert(select_row(-2)==-1 && page==CHARACTER);
