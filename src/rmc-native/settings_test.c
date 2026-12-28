@@ -309,6 +309,9 @@ static void menu_path(void) {
     fail_write = 1;
     select_row(1);
     assert(feedback && stores == 2);
+    selected_row=1; assert(!strcmp(hint(),"Could not save rmc.ini"));
+    selected_row=0; assert(strcmp(hint(),"Could not save rmc.ini"));
+    selected_row=2; assert(!strcmp(hint(),"Confirm to go back"));
     select_row(2);
     assert(page == CHEATS);
     fail_write = 0;
@@ -331,6 +334,10 @@ static void menu_path(void) {
     select_row(3);
     select_row(1);
     assert(page == GAMEPLAY);
+    selected_row=0; fail_write=1; select_row(0);
+    assert(!strcmp(hint(),"Could not save rmc.ini"));
+    selected_row=1; assert(!strcmp(hint(),"Applies to player names"));
+    fail_write=0;
     select_row(0);
     assert(!rmc_int("gameplay", "tutorial_fight"));
     select_row(-2);

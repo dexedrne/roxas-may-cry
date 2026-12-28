@@ -175,13 +175,20 @@ static const char *hint(void) {
         if (feedback && row == feedback_row) return feedback;
         return "Title screen - R3 / F7 on the title cycles";
     }
-    if (feedback) return feedback;
-    if (page == CHEATS || page == MULTIPLIERS)
+    if (feedback) {
+        int row = from_title ? title_focus : (int)call4(0x2f7fb0, active_list, 0, 0, 0);
+        if (row == feedback_row) return feedback;
+    }
+    if (page == CHEATS || page == MULTIPLIERS) {
+        int row = from_title ? title_focus : (int)call4(0x2f7fb0, active_list, 0, 0, 0);
+        if (page == MULTIPLIERS && row == 2) return "Confirm to go back";
+        if (page == CHEATS && row == 3) return "Confirm to open multipliers";
         return "Confirm to change - applies immediately";
+    }
     if (page == GAMEPLAY) {
         static const char *const hints[] = {"Next tutorial fight", "Applies to player names",
                                             "Next save list", "Back"};
-        unsigned row = (unsigned)call4(0x2f7fb0, active_list, 0, 0, 0);
+        unsigned row = from_title ? (unsigned)title_focus : (unsigned)call4(0x2f7fb0, active_list, 0, 0, 0);
         return row < 4 ? hints[row] : "Gameplay";
     }
     if (page == CONTROLLER)
