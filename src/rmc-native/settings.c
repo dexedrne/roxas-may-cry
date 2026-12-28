@@ -254,6 +254,24 @@ static int change_value(const struct option *o) {
         value = !value;
     return settings_store(o->section, o->key, value);
 }
+static void return_to_parent(void) {
+    switch (page) {
+    case ROXAS_COSTUME: enter(CHARACTER, 0); break;
+    case MULTIPLIERS: enter(CHEATS, 3); break;
+    case DISPLAY: enter(MORE, 0); break;
+    case GAMEPLAY: enter(MORE, 1); break;
+    case ABOUT: enter(MORE, 2); break;
+    case MORE: enter(HOME, from_title ? 2 : 3); break;
+    case CONTROLLER: enter(HOME, from_title ? 1 : 2); break;
+    case CHEATS: enter(HOME, from_title ? 0 : 1); break;
+    case HOME: enter(STOCK, 3); break;
+    case CHARACTER:
+        if (standalone) enter(HOME, 0);
+        else enter(STOCK, stock_rows);
+        break;
+    case STOCK: break;
+    }
+}
 static int select_row(int row) {
     if (row == -1 || (row < 0 && row != -2 && row != -4))
         return row;
@@ -267,10 +285,9 @@ static int select_row(int row) {
     } else if (row < 0) {
         if (page == HOME && standalone)
             return row;
-        enum page parent = page == ROXAS_COSTUME ? CHARACTER : page == MULTIPLIERS ? CHEATS : page == HOME || (page == CHARACTER && !standalone)     ? STOCK
-                           : page == DISPLAY || page == GAMEPLAY || page == ABOUT ? MORE
-                                                                                  : HOME;
-        enter(parent, parent == STOCK ? (page == CHARACTER ? stock_rows : 3) : 0);
+        return_to_parent();
+    } else if (page == MORE && row == 3) {
+        return_to_parent();
     } else if (page == HOME || page == MORE) {
         static const enum page links[][4] = {{CHARACTER, CHEATS, CONTROLLER, MORE},
                                              {DISPLAY, GAMEPLAY, ABOUT, HOME}};
@@ -291,19 +308,19 @@ static int select_row(int row) {
     } else if (page == CHEATS && row == 3) {
         enter(MULTIPLIERS, 0);
     } else if (page == MULTIPLIERS && row >= 2) {
-        enter(CHEATS, 3);
+        return_to_parent();
     } else if (page == CHEATS || (page == GAMEPLAY && row < 3) || page == MULTIPLIERS) {
         if (!change_value((page == CHEATS ? cheats : page == MULTIPLIERS ? multipliers : gameplay) + row))
             feedback = "Could not save rmc.ini";
     } else if (RMC_TWO_LOOKS && page == DISPLAY && row == 1) {
-        enter(MORE, 0);
+        return_to_parent();
     } else if (page == DISPLAY && row < 3) {
         if (!title_screen_available(row))
             feedback = "Missing character pack";
         else if (!settings_store("display", "title_screen", row))
             feedback = "Could not save rmc.ini";
     } else if (row == 3)
-        enter(page == CONTROLLER ? HOME : MORE, 0);
+        return_to_parent();
     if (from_title) {
         draw_page();
         return -1;

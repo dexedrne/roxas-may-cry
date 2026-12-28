@@ -211,9 +211,13 @@ static void title_dialog(void) {
     select_row(3);
     assert(page == MULTIPLIERS && !strcmp(title_labels[0], "EXP x1"));
     select_row(-2);
-    assert(page == CHEATS);
+    assert(page == CHEATS && title_focus == 3);
     select_row(-2);
-    assert(page == HOME);
+    assert(page == HOME && title_focus == 0);
+    select_row(1);
+    assert(page == CONTROLLER);
+    select_row(3);
+    assert(page == HOME && title_focus == 1);
 }
 #endif
 static void menu_path(void) {
@@ -319,14 +323,17 @@ static void menu_path(void) {
     select_row(0);
     assert(!rmc_int("gameplay", "tutorial_fight"));
     select_row(-2);
+    assert(page == MORE && selected_row == 1);
     select_row(2);
     assert(page == ABOUT);
     select_row(3);
+    assert(page == MORE && selected_row == 2);
     select_row(3);
+    assert(page == HOME && selected_row == 3);
     select_row(2);
     assert(page == CONTROLLER);
     select_row(3);
-    assert(page == HOME && select_row(-2) == -2);
+    assert(page == HOME && selected_row == 2 && select_row(-2) == -2);
     /* The Character page with the Axel pack installed: the fourth row is Axel (it was "Settings"). */
     unsigned char expect[70];
     enter(HOME, 0);
