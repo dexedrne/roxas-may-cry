@@ -169,10 +169,12 @@ int look_available(int target) {
 int look_current(void) {
     if (preference>=0) return preference;
     int stored=campaign_saved_look();
-    if(RMC_TWO_LOOKS && stored==2) stored=1;
-    if(stored>=0) return look_available(stored)?stored:0;
-    if (campaign_axel()) return ready[AXEL] ? AXEL : 0;
-    return campaign_mode() && ready[1];
+    if (stored<0) stored=campaign_axel() ? AXEL : campaign_mode() ? 1 : 0;
+    if (look_available(stored)) return stored;
+    /* Keep Xion when only the other costume is installed. Leave the save untouched. */
+    if (stored==1 && look_available(2)) return 2;
+    if (stored==2 && look_available(1)) return 1;
+    return 0;
 }
 
 /* ---- the Axel look's optional chakram set: dll/rmc/looks/axel/weapons/chakram/obj/W_EX010*.mdlx (101 drop-in keyblade files

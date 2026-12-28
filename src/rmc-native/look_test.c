@@ -157,6 +157,17 @@ static void test_switches(void) {
     assert(!look_available(3) && !strcmp(look_request(3,0),"Missing character pack"));
     ready[3]=1;
     assert(look_available(3) && !look_available(ROXAS_HD));
+    /* Missing Xion costumes fall back within the same character without editing the save. */
+    saved_look=1; ready[1]=0;
+    assert(look_current()==2 && saved_look==1);
+    saved_look=-1; mode=2;
+    assert(look_current()==2);
+    ready[2]=0;
+    assert(look_current()==0);
+    mode=0; saved_look=2; ready[1]=1;
+    assert(look_current()==1 && saved_look==2);
+    ready[2]=1;
+    assert(look_current()==2);
     saved_look=ROXAS_HD;
     assert(look_current()==0);
     ready[ROXAS_HD]=1;
