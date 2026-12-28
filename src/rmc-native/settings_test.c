@@ -320,6 +320,12 @@ static void menu_path(void) {
     assert(rmc_int("display", "title_screen") == 1);
     select_row(2);                                         /* Axel Won't Cry without the Axel pack: not taken */
     assert(rmc_int("display", "title_screen") == 1 && feedback && !strcmp(feedback, "Missing character pack"));
+    selected_row=2; assert(!strcmp(hint(),"Missing character pack"));
+    selected_row=1; assert(!strcmp(hint(),"Title screen - R3 / F7 on the title cycles"));
+    selected_row=0; fail_write=1; select_row(0);
+    assert(!strcmp(hint(),"Could not save rmc.ini") && rmc_int("display","title_screen")==1);
+    selected_row=1; assert(!strcmp(hint(),"Title screen - R3 / F7 on the title cycles"));
+    fail_write=0;
     select_row(0);
     assert(rmc_int("display", "title_screen") == 0);
     select_row(3);
