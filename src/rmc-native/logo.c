@@ -32,9 +32,13 @@ int title_screen_next(int screen)
 }
 int title_screen_cycle(void)
 {
-    int to = title_screen_next(title_screen());
-    if (!settings_store("display", "title_screen", to))
+    int current = title_screen(), to = title_screen_next(current);
+    /* Keep the saved choice if its pack is temporarily unavailable and only the fallback remains. */
+    if (to == current) return current;
+    if (!settings_store("display", "title_screen", to)) {
         fprintf(stderr, "RMC: could not save the title screen in rmc.ini\n");
+        return current;
+    }
     return to;
 }
 static FILE *open_packed(const char *relative)

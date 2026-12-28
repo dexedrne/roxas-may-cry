@@ -6,7 +6,7 @@
 
 static int hide=1, credit_hooks;
 static u64 layout_ptr, menu_ptr;
-static int screen_setting, packs[4] = {1, 1, 1, 0}, writes;
+static int screen_setting, packs[4] = {1, 1, 1, 0}, writes, fail_write;
 static char *(*hook)(char *, const char *);
 const wchar_t *rmc_folder;
 
@@ -21,6 +21,7 @@ int rmc_int(const char *section, const char *key)
 int settings_store(const char *section, const char *key, int v)
 {
     assert(!strcmp(section, "display") && !strcmp(key, "title_screen"));
+    if (fail_write) return 0;
     screen_setting = v;
     ++writes;
     return 1;
@@ -149,7 +150,14 @@ int main(void)
     packs[3]=0;
     assert(title_screen_cycle()==1 && title_screen_cycle()==0);
     packs[1]=0; assert(title_screen_available(1)); packs[1]=1;      /* only the hooded pack: XION is still offered */
-    packs[1]=0; packs[2]=0; screen_setting=0; assert(title_screen_next(0)==0); packs[1]=packs[2]=1;
+    packs[1]=0; packs[2]=0; screen_setting=1;
+    assert(title_screen_next(0)==0);
+    assert(title_screen_cycle()==0 && screen_setting==1 && writes==5);
+    packs[1]=packs[2]=1;
+    assert(title_screen()==1);
+    fail_write=1;
+    assert(title_screen_cycle()==1 && screen_setting==1 && writes==5);
+    fail_write=0;
     screen_setting=2; assert(title_screen()==0);       /* stored AXEL, pack gone: ROXAS */
     screen_setting=7; assert(title_screen()==0);
     /* New Game: Xion modes -> XION, Axel Won't Cry -> AXEL, Critical / LTN leave it */
