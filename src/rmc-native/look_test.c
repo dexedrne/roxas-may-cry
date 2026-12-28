@@ -593,7 +593,21 @@ static void test_heap_gate(void) {
     look_reset();finishing=gauge_pending=0;test_allocator=0;built=0;destroyed=0;
     for (int i=0;i<4;i++) wr64((u64)models[i],(u64)vtable);
 }
+static void test_interrupted_scene(void) {
+    setup();
+    u32 id=572;
+    scene_actor(&id);
+    assert(high_scene && !strcmp(field_blocked(1),"Cutscene active"));
+    look_reset();  /* Loading a save can bypass the scene-end callback. */
+    assert(!field_blocked(1));
+    wr8(data_at(0x9ba8d1),1);
+    assert(!strcmp(field_blocked(1),"Cutscene active"));
+    free(rmc_base);
+    rmc_base=NULL;
+}
+
 int main(int argc,char **argv) {
+    test_interrupted_scene();
 #if RMC_TWO_LOOKS
     memset(ready, 1, sizeof ready);
     for (int look=0; look<LOOKS; ++look)

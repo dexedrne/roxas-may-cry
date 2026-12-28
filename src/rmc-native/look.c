@@ -912,6 +912,7 @@ static u64 scene_end(u64 a,u64 b,u64 c,u64 d) {
     return result;
 }
 void look_reset(void) {
+    high_scene=0;
     preference=-1;
     waiting=-1;spare_hold_until=0;memset(spare_recent,0,sizeof spare_recent);
     finishing=0;
