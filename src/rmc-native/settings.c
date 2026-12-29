@@ -157,6 +157,7 @@ static const char *hint(void) {
     if (page == CHARACTER || page == ROXAS_COSTUME) {
         int row = (int)call4(0x2f7fb0, active_list, 0, 0, 0);
         if (page == CHARACTER) {
+            if (row == 0 && look_available(4)) return "Confirm to choose Roxas costume";
             if ((RMC_TWO_LOOKS && row == 2) || (row == 3 && !look_available(3))) return "Confirm to open settings";
             if ((row == 1 || row == 2) && !look_available(row)) return "Missing character pack";
         } else if (row == 2) return "Confirm to go back";

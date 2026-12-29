@@ -374,7 +374,10 @@ static void menu_path(void) {
     assert(!strcmp((char *)rows[3] + 2, (char *)expect));
     menu_encode(expect, "Roxas");
     assert(!strcmp((char *)rows[0] + 2, (char *)expect));
+    selected_row=0;
+    assert(!strcmp(hint(),"Confirm to change character"));
     hd_installed=1;
+    assert(!strcmp(hint(),"Confirm to choose Roxas costume"));
     assert(select_row(0)==-1 && page==ROXAS_COSTUME && rd16(active+4)==3);
     assert(select_row(1)==-1 && requested==4 && appearance==4);
     menu_encode(expect, "Roxas (HD) (current)");
